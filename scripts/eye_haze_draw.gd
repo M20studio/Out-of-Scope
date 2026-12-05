@@ -4,6 +4,8 @@ extends Control
 var _blur: float = 0.0
 var _conj: float = 0.0
 var _time: float = 0.0
+var _conj_tex: GradientTexture2D = null
+var _conj_grad: Gradient = null
 
 
 func set_state(blur_val: float, conj_val: float, t: float) -> void:
@@ -26,5 +28,18 @@ func _draw() -> void:
 		draw_arc(center, r * 0.92, 0.0, TAU, 48, Color(0.95, 0.96, 0.98, _blur * 0.32), r * 0.25, true)
 
 	if _conj > 0.01:
-		draw_arc(center, r * 0.88, 0.0, TAU, 64, Color(0.84, 0.18, 0.16, _conj * 0.42), r * 0.24, true)
-		draw_rect(Rect2(Vector2.ZERO, size), Color(0.86, 0.65, 0.62, _conj * 0.18), true)
+		# Гладкая красная пелена при воспалении/моргании от краёв до центра (без ступенек)
+		if _conj_tex == null:
+			_conj_grad = Gradient.new()
+			_conj_grad.add_point(0.55, Color(0.86, 0.12, 0.12, 0.0))
+			_conj_tex = GradientTexture2D.new()
+			_conj_tex.gradient = _conj_grad
+			_conj_tex.fill = GradientTexture2D.FILL_RADIAL
+			_conj_tex.fill_from = Vector2(0.5, 0.5)
+			_conj_tex.width = 128
+			_conj_tex.height = 128
+		_conj_grad.set_color(0, Color(0.86, 0.12, 0.12, pow(_conj, 1.65) * 0.36))
+		_conj_grad.set_color(1, Color(0.86, 0.12, 0.12, pow(_conj, 1.25) * 0.48))
+		_conj_grad.set_color(2, Color(0.86, 0.12, 0.12, _conj * 0.68))
+		_conj_tex.fill_to = Vector2(0.5 + (r / maxf(w, 1.0)), 0.5)
+		draw_texture_rect(_conj_tex, Rect2(Vector2.ZERO, size), false)

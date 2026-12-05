@@ -111,6 +111,14 @@ func _process_playing(delta: float) -> void:
 	var hold_breath: bool = Input.is_key_pressed(KEY_SPACE) and not _selftest_mode
 	sniper_rig.update_aim(delta, hold_breath)
 	event_director.update_events(delta, sniper_rig)
+	if float(gs.get("panic")) < 1.0:
+		var is_calm: bool = (
+			String(event_director.get("_active_id")) == ""
+			and not sniper_rig.is_holding_breath
+			and float(sniper_rig.get("_exhale_penalty_timer")) <= 0.0
+			and float(sniper_rig.get("_panic_attack_timer")) <= 0.0
+		)
+		gs.call("update_panic_recovery", delta, is_calm)
 	crowd.update_crowd(delta)
 	mansion.update_effects(delta)
 
@@ -251,10 +259,9 @@ func _start_new_round() -> void:
 	event_director.reset()
 	mansion.hide_tracker_ping()
 	crowd.spawn_crowd(gs.get("current_target") as Dictionary, 48, mansion.obstacles, mansion.poi_list)
-	_tracker_cooldown = 1.5
+	_tracker_cooldown = float(gs.call("get_tracker_interval"))
 	_heartbeat_timer = 0.0
 	_enter_screen(GS.Screen.PLAYING)
-	call_deferred("_ping_tracker")
 
 
 func _on_play_clicked() -> void:
@@ -374,11 +381,14 @@ func _run_selftest() -> void:
 	if int(gs.get("screen")) == GS.Screen.GAME_OVER and int(gs.get("fail_reason")) == GS.FailReason.TIME_UP:
 		passed += 1
 
-	# Test 7: Stress Pill + Target elimination -> SUCCESS + money + endless next target
+	# Test 7: Stress Pill (gradual drop) + Target elimination -> SUCCESS + money + endless next target
 	total += 1
 	_start_new_round()
 	gs.set("panic", 0.80)
 	var pill_ok: bool = bool(gs.call("use_pill"))
+	var panic_immediate: float = float(gs.get("panic"))
+	gs.call("update_panic_recovery", 2.0, true)
+	var panic_after_heal: float = float(gs.get("panic"))
 	var old_money: int = int(gs.get("money"))
 	var target_dict: Dictionary = gs.get("current_target") as Dictionary
 	var bounty: int = int(target_dict.get("bounty", 1500))
@@ -386,7 +396,7 @@ func _run_selftest() -> void:
 	gs.set("targets_killed", int(gs.get("targets_killed")) + 1)
 	_enter_screen(GS.Screen.SUCCESS)
 	_on_next_target_clicked()
-	if pill_ok and int(gs.get("pills")) == 0 and float(gs.get("panic")) < 0.30 and int(gs.get("money")) > old_money and int(gs.get("screen")) == GS.Screen.WANTED:
+	if pill_ok and int(gs.get("pills")) == 0 and panic_immediate > 0.70 and panic_after_heal < 0.30 and int(gs.get("money")) > old_money and int(gs.get("screen")) == GS.Screen.WANTED:
 		passed += 1
 
 	print("SELFTEST: %d/%d PASS" % [passed, total])

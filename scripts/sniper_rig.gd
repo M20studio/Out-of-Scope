@@ -121,24 +121,26 @@ func update_aim(delta: float, hold_breath_input: bool = false) -> void:
 
 	var gs: Node = _game_state()
 
-	# Задержка дыхания (Space): временно стабилизирует прицел, но при передерживании вызывает откат
+	# Задержка дыхания (Space): временно стабилизирует прицел, но долго восстанавливается
 	if _exhale_penalty_timer > 0.0:
 		_exhale_penalty_timer = maxf(_exhale_penalty_timer - delta, 0.0)
 		is_holding_breath = false
-		breath_stamina = minf(1.0, breath_stamina + 0.22 * delta)
+		breath_stamina = minf(1.0, breath_stamina + 0.04 * delta)
 	elif hold_breath_input and breath_stamina > 0.0:
 		is_holding_breath = true
-		breath_stamina = maxf(0.0, breath_stamina - 0.285 * delta)
+		breath_stamina = maxf(0.0, breath_stamina - 0.30 * delta)
 		if breath_stamina <= 0.0:
 			is_holding_breath = false
-			_exhale_penalty_timer = 1.8
+			_exhale_penalty_timer = 2.6
 			if gs != null:
 				gs.call("add_panic", 0.05)
 	else:
 		is_holding_breath = false
-		breath_stamina = minf(1.0, breath_stamina + 0.24 * delta)
+		breath_stamina = minf(1.0, breath_stamina + 0.095 * delta)
 
 	var panic_val: float = float(gs.get("panic")) if gs != null else 0.0
+	var time_left_val: float = float(gs.get("time_left")) if gs != null else 300.0
+	var round_progress: float = clampf((300.0 - time_left_val) / 300.0, 0.0, 1.0)
 	var has_tremor: bool = bool(gs.call("has_trait", "tremor")) if gs != null else false
 	var has_coffee: bool = bool(gs.call("has_trait", "coffee")) if gs != null else false
 
@@ -148,26 +150,26 @@ func update_aim(delta: float, hold_breath_input: bool = false) -> void:
 	elif _exhale_penalty_timer > 0.0:
 		stability_mult = 1.65
 
-	# 1. Плавное дыхание
+	# 1. Плавное дыхание (мягкое на старте, нарастает к концу раунда и от паники)
 	var attack_ratio: float = clampf(_panic_attack_timer / 5.5, 0.0, 1.0)
-	var breath_hz: float = 0.25 + panic_val * 0.40 + attack_ratio * 0.65
+	var breath_hz: float = 0.22 + round_progress * 0.10 + panic_val * 0.42 + attack_ratio * 0.65
 	_breath_phase = fmod(_breath_phase + delta * TAU * breath_hz, TAU * 4.0)
-	var breath_amp: float = (0.20 + panic_val * 0.34 + attack_ratio * 0.48) * stability_mult
+	var breath_amp: float = (0.10 + round_progress * 0.14 + panic_val * 0.38 + attack_ratio * 0.50) * stability_mult
 	var breath_offset: Vector2 = Vector2(
 		cos(_breath_phase * 0.5) * breath_amp * 0.65,
 		sin(_breath_phase) * breath_amp
 	)
 
-	# 2. Резкий тремор рук / Кофеман
-	var speed_mult: float = 1.55 if has_coffee else 1.0
+	# 2. Резкий тремор рук / Кофеман (слабый в начале, плавно нарастает)
+	var speed_mult: float = (1.35 + round_progress * 0.35) if has_coffee else 1.0
 	_tremor_time += delta * speed_mult
 
-	var tremor_amp: float = 0.04
+	var tremor_amp: float = 0.015 + round_progress * 0.04
 	if has_tremor:
-		tremor_amp += 0.30
+		tremor_amp += 0.09 + round_progress * 0.28
 	if has_coffee:
-		tremor_amp += 0.22
-	tremor_amp += panic_val * 0.45
+		tremor_amp += 0.07 + round_progress * 0.18
+	tremor_amp += panic_val * 0.52
 	if _fly_agitation:
 		tremor_amp += 0.28
 	tremor_amp += attack_ratio * 0.52

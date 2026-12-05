@@ -131,6 +131,7 @@ var pills: int = MAX_PILLS
 var panic: float = 0.0
 var fail_reason: FailReason = FailReason.NONE
 var last_bounty_won: int = 0
+var pill_heal_remaining: float = 0.0
 var current_target: Dictionary = {}
 
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -192,6 +193,7 @@ func reset_round() -> void:
 	ammo = MAX_AMMO
 	pills = MAX_PILLS
 	panic = 0.0
+	pill_heal_remaining = 0.0
 	fail_reason = FailReason.NONE
 
 
@@ -199,8 +201,19 @@ func use_pill() -> bool:
 	if pills <= 0:
 		return false
 	pills -= 1
-	panic = maxf(0.0, panic - 0.55)
+	pill_heal_remaining += 0.55
 	return true
+
+
+func update_panic_recovery(delta: float, is_calm: bool) -> void:
+	if delta <= 0.0:
+		return
+	if pill_heal_remaining > 0.0:
+		var heal_step: float = minf(pill_heal_remaining, 0.36 * delta)
+		pill_heal_remaining -= heal_step
+		panic = maxf(0.0, panic - heal_step)
+	elif is_calm and panic > 0.0:
+		panic = maxf(0.0, panic - 0.008 * delta)
 
 
 func generate_next_target() -> void:
