@@ -1,0 +1,353 @@
+extends Node
+## Процедурный синтез и пул воспроизведения звуковых эффектов (Autoload: Sfx).
+
+const MIX_RATE: int = 22050
+const POOL_SIZE: int = 8
+
+var _clips: Dictionary = {}
+var _players: Array[AudioStreamPlayer] = []
+var _next_player_idx: int = 0
+var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+
+
+func _ready() -> void:
+	_rng.randomize()
+	_create_player_pool()
+	_bake_all_clips()
+
+
+func play(sound_name: String, volume_db: float = 0.0, pitch_scale: float = 1.0) -> void:
+	if not _clips.has(sound_name):
+		return
+	var clip: AudioStreamWAV = _clips[sound_name] as AudioStreamWAV
+	if clip == null:
+		return
+	var player: AudioStreamPlayer = _acquire_player()
+	if player == null:
+		return
+	player.stream = clip
+	player.volume_db = volume_db
+	player.pitch_scale = maxf(pitch_scale, 0.05)
+	player.play()
+
+
+func play_blabla_gibberish() -> void:
+	var idx: int = _rng.randi_range(0, 3)
+	var pitch: float = _rng.randf_range(0.85, 1.35)
+	play("blabla_" + str(idx), -2.0, pitch)
+
+
+func _create_player_pool() -> void:
+	for i: int in range(POOL_SIZE):
+		var player: AudioStreamPlayer = AudioStreamPlayer.new()
+		player.name = "SfxPlayer_" + str(i)
+		add_child(player)
+		_players.append(player)
+
+
+func _acquire_player() -> AudioStreamPlayer:
+	if _players.is_empty():
+		return null
+	for p: AudioStreamPlayer in _players:
+		if not p.playing:
+			return p
+	var chosen: AudioStreamPlayer = _players[_next_player_idx]
+	_next_player_idx = (_next_player_idx + 1) % _players.size()
+	return chosen
+
+
+func _bake_all_clips() -> void:
+	_clips["shot"] = _bake_shot()
+	_clips["hit_target"] = _bake_hit_target()
+	_clips["hit_civ"] = _bake_hit_civ()
+	_clips["miss"] = _bake_miss()
+	_clips["tracker_ping"] = _bake_tracker_ping()
+	_clips["heartbeat"] = _bake_heartbeat()
+	_clips["fly"] = _bake_fly()
+	_clips["bee"] = _bake_bee()
+	_clips["mosquito"] = _bake_mosquito()
+	_clips["ringtone"] = _bake_ringtone()
+	_clips["blabla_0"] = _bake_blabla(0)
+	_clips["blabla_1"] = _bake_blabla(1)
+	_clips["blabla_2"] = _bake_blabla(2)
+	_clips["blabla_3"] = _bake_blabla(3)
+	_clips["confetti"] = _bake_confetti()
+	_clips["blink"] = _bake_blink()
+	_clips["smoke"] = _bake_smoke()
+	_clips["heart_attack"] = _bake_heart_attack()
+	_clips["ui_click"] = _bake_ui_click()
+
+
+func _make_wav(samples: PackedFloat32Array) -> AudioStreamWAV:
+	var count: int = samples.size()
+	var bytes: PackedByteArray = PackedByteArray()
+	bytes.resize(count * 2)
+	for i: int in range(count):
+		var s: float = clampf(samples[i], -1.0, 1.0)
+		var pcm: int = int(roundf(s * 32767.0))
+		bytes.encode_s16(i * 2, pcm)
+	var wav: AudioStreamWAV = AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = MIX_RATE
+	wav.stereo = false
+	wav.data = bytes
+	return wav
+
+
+func _bake_shot() -> AudioStreamWAV:
+	var dur: float = 0.44
+	var count: int = int(dur * float(MIX_RATE))
+	var samples: PackedFloat32Array = PackedFloat32Array()
+	samples.resize(count)
+	var phase: float = 0.0
+	for i: int in range(count):
+		var t: float = float(i) / float(MIX_RATE)
+		var crack: float = _rng.randf_range(-1.0, 1.0) * exp(-t * 28.0)
+		var tail: float = _rng.randf_range(-1.0, 1.0) * exp(-t * 8.5) * 0.45
+		var freq: float = lerpf(210.0, 48.0, clampf(t / 0.18, 0.0, 1.0))
+		phase += TAU * freq / float(MIX_RATE)
+		var punch: float = sin(phase) * exp(-t * 14.0) * 0.85
+		samples[i] = clampf(crack * 0.9 + tail + punch, -1.0, 1.0)
+	return _make_wav(samples)
+
+
+func _bake_hit_target() -> AudioStreamWAV:
+	var dur: float = 0.36
+	var count: int = int(dur * float(MIX_RATE))
+	var samples: PackedFloat32Array = PackedFloat32Array()
+	samples.resize(count)
+	for i: int in range(count):
+		var t: float = float(i) / float(MIX_RATE)
+		var thud: float = sin(TAU * 115.0 * t * exp(-t * 4.0)) * exp(-t * 22.0) * 0.65
+		var bell1: float = sin(TAU * 880.0 * t) * exp(-t * 11.0) * 0.45
+		var bell2: float = sin(TAU * 1318.5 * maxf(t - 0.04, 0.0)) * exp(-maxf(t - 0.04, 0.0) * 10.0) * 0.45
+		var env2: float = 1.0 if t >= 0.04 else 0.0
+		samples[i] = thud + bell1 + bell2 * env2
+	return _make_wav(samples)
+
+
+func _bake_hit_civ() -> AudioStreamWAV:
+	var dur: float = 0.48
+	var count: int = int(dur * float(MIX_RATE))
+	var samples: PackedFloat32Array = PackedFloat32Array()
+	samples.resize(count)
+	var phase: float = 0.0
+	for i: int in range(count):
+		var t: float = float(i) / float(MIX_RATE)
+		var freq: float = lerpf(360.0, 110.0, clampf(t / dur, 0.0, 1.0))
+		phase += TAU * freq / float(MIX_RATE)
+		var saw: float = 2.0 * fmod(phase / TAU, 1.0) - 1.0
+		var buzzy: float = (saw * 0.45 + sin(phase * 1.414) * 0.35) * exp(-t * 4.5)
+		var pop: float = _rng.randf_range(-1.0, 1.0) * exp(-t * 36.0) * 0.4
+		samples[i] = clampf(buzzy + pop, -1.0, 1.0)
+	return _make_wav(samples)
+
+
+func _bake_miss() -> AudioStreamWAV:
+	var dur: float = 0.22
+	var count: int = int(dur * float(MIX_RATE))
+	var samples: PackedFloat32Array = PackedFloat32Array()
+	samples.resize(count)
+	var phase: float = 0.0
+	for i: int in range(count):
+		var t: float = float(i) / float(MIX_RATE)
+		var freq: float = lerpf(1500.0, 420.0, clampf(t / dur, 0.0, 1.0))
+		phase += TAU * freq / float(MIX_RATE)
+		var env: float = sin(PI * clampf(t / dur, 0.0, 1.0)) * exp(-t * 9.0)
+		var air: float = _rng.randf_range(-1.0, 1.0) * exp(-t * 16.0) * 0.25
+		samples[i] = sin(phase) * env * 0.7 + air
+	return _make_wav(samples)
+
+
+func _bake_tracker_ping() -> AudioStreamWAV:
+	var dur: float = 0.30
+	var count: int = int(dur * float(MIX_RATE))
+	var samples: PackedFloat32Array = PackedFloat32Array()
+	samples.resize(count)
+	for i: int in range(count):
+		var t: float = float(i) / float(MIX_RATE)
+		var env1: float = exp(-t * 14.0)
+		var tone1: float = sin(TAU * 1320.0 * t) * env1 * 0.55
+		var t2: float = maxf(t - 0.09, 0.0)
+		var env2: float = exp(-t2 * 13.0) if t >= 0.09 else 0.0
+		var tone2: float = sin(TAU * 1760.0 * t2) * env2 * 0.50
+		samples[i] = tone1 + tone2
+	return _make_wav(samples)
+
+
+func _bake_heartbeat() -> AudioStreamWAV:
+	var dur: float = 0.38
+	var count: int = int(dur * float(MIX_RATE))
+	var samples: PackedFloat32Array = PackedFloat32Array()
+	samples.resize(count)
+	for i: int in range(count):
+		var t: float = float(i) / float(MIX_RATE)
+		var lub: float = sin(TAU * 58.0 * t) * exp(-t * 22.0) * 0.85
+		var t2: float = maxf(t - 0.14, 0.0)
+		var dub: float = (sin(TAU * 46.0 * t2) * exp(-t2 * 24.0) * 0.70) if t >= 0.14 else 0.0
+		samples[i] = clampf(lub + dub, -1.0, 1.0)
+	return _make_wav(samples)
+
+
+func _bake_fly() -> AudioStreamWAV:
+	var dur: float = 0.38
+	var count: int = int(dur * float(MIX_RATE))
+	var samples: PackedFloat32Array = PackedFloat32Array()
+	samples.resize(count)
+	var phase: float = 0.0
+	for i: int in range(count):
+		var t: float = float(i) / float(MIX_RATE)
+		var freq: float = 175.0 + 38.0 * sin(TAU * 19.0 * t)
+		phase += TAU * freq / float(MIX_RATE)
+		var saw: float = 2.0 * fmod(phase / TAU, 1.0) - 1.0
+		var env: float = sin(PI * clampf(t / dur, 0.0, 1.0))
+		var am: float = 0.65 + 0.35 * sin(TAU * 28.0 * t)
+		samples[i] = (saw * 0.45 + sin(phase * 2.0) * 0.2) * env * am
+	return _make_wav(samples)
+
+
+func _bake_bee() -> AudioStreamWAV:
+	var dur: float = 0.44
+	var count: int = int(dur * float(MIX_RATE))
+	var samples: PackedFloat32Array = PackedFloat32Array()
+	samples.resize(count)
+	var phase: float = 0.0
+	for i: int in range(count):
+		var t: float = float(i) / float(MIX_RATE)
+		var freq: float = 118.0 + 18.0 * sin(TAU * 11.0 * t)
+		phase += TAU * freq / float(MIX_RATE)
+		var saw: float = 2.0 * fmod(phase / TAU, 1.0) - 1.0
+		var env: float = sin(PI * clampf(t / dur, 0.0, 1.0))
+		samples[i] = (saw * 0.42 + sin(phase * 3.0) * 0.25) * env
+	return _make_wav(samples)
+
+
+func _bake_mosquito() -> AudioStreamWAV:
+	var dur: float = 0.40
+	var count: int = int(dur * float(MIX_RATE))
+	var samples: PackedFloat32Array = PackedFloat32Array()
+	samples.resize(count)
+	var phase: float = 0.0
+	for i: int in range(count):
+		var t: float = float(i) / float(MIX_RATE)
+		var freq: float = 690.0 + 55.0 * sin(TAU * 13.0 * t)
+		phase += TAU * freq / float(MIX_RATE)
+		var env: float = sin(PI * clampf(t / dur, 0.0, 1.0))
+		var tone: float = sin(phase) * 0.38 + sin(phase * 2.0) * 0.22
+		samples[i] = tone * env
+	return _make_wav(samples)
+
+
+func _bake_ringtone() -> AudioStreamWAV:
+	var dur: float = 0.56
+	var count: int = int(dur * float(MIX_RATE))
+	var samples: PackedFloat32Array = PackedFloat32Array()
+	samples.resize(count)
+	for i: int in range(count):
+		var t: float = float(i) / float(MIX_RATE)
+		var trill: float = 1.0 if fmod(t * 16.0, 1.0) < 0.5 else 0.25
+		var burst: float = 1.0 if (t < 0.24 or t > 0.30) else 0.0
+		var env: float = sin(PI * clampf(t / dur, 0.0, 1.0)) * trill * burst
+		var tone: float = (sin(TAU * 880.0 * t) + sin(TAU * 1174.66 * t)) * 0.32
+		samples[i] = tone * env
+	return _make_wav(samples)
+
+
+func _bake_blabla(variant: int) -> AudioStreamWAV:
+	var dur: float = 0.14 + float(variant) * 0.015
+	var count: int = int(dur * float(MIX_RATE))
+	var samples: PackedFloat32Array = PackedFloat32Array()
+	samples.resize(count)
+	var base_freq: float = 190.0 + float(variant) * 35.0
+	var formant_freq: float = 620.0 + float((variant * 190) % 420)
+	var phase: float = 0.0
+	var f_phase: float = 0.0
+	for i: int in range(count):
+		var t: float = float(i) / float(MIX_RATE)
+		var u: float = clampf(t / dur, 0.0, 1.0)
+		var pitch_sweep: float = base_freq * (1.0 + 0.38 * sin(PI * u * 1.4 + float(variant)))
+		phase += TAU * pitch_sweep / float(MIX_RATE)
+		f_phase += TAU * (formant_freq + 180.0 * cos(PI * u)) / float(MIX_RATE)
+		var pulse: float = 1.0 if sin(phase) >= 0.0 else -1.0
+		var nasal: float = sin(f_phase) * (0.5 + 0.5 * pulse)
+		var env: float = sin(PI * u) * (1.0 - 0.25 * u)
+		samples[i] = clampf((nasal * 0.55 + sin(phase) * 0.35) * env, -1.0, 1.0)
+	return _make_wav(samples)
+
+
+func _bake_confetti() -> AudioStreamWAV:
+	var dur: float = 0.52
+	var count: int = int(dur * float(MIX_RATE))
+	var samples: PackedFloat32Array = PackedFloat32Array()
+	samples.resize(count)
+	var notes: Array[float] = [523.25, 659.25, 783.99, 1046.5]
+	for i: int in range(count):
+		var t: float = float(i) / float(MIX_RATE)
+		var pop: float = _rng.randf_range(-1.0, 1.0) * exp(-t * 30.0) * 0.75
+		var shimmer: float = _rng.randf_range(-1.0, 1.0) * exp(-t * 7.0) * 0.18
+		var chime: float = 0.0
+		for n_idx: int in range(notes.size()):
+			var start_t: float = float(n_idx) * 0.055
+			if t >= start_t:
+				var dt: float = t - start_t
+				chime += sin(TAU * notes[n_idx] * dt) * exp(-dt * 10.0) * 0.25
+		samples[i] = clampf(pop + shimmer + chime, -1.0, 1.0)
+	return _make_wav(samples)
+
+
+func _bake_blink() -> AudioStreamWAV:
+	var dur: float = 0.09
+	var count: int = int(dur * float(MIX_RATE))
+	var samples: PackedFloat32Array = PackedFloat32Array()
+	samples.resize(count)
+	for i: int in range(count):
+		var t: float = float(i) / float(MIX_RATE)
+		var u: float = clampf(t / dur, 0.0, 1.0)
+		var env: float = sin(PI * u)
+		var soft_noise: float = _rng.randf_range(-1.0, 1.0) * 0.22
+		var thump: float = sin(TAU * lerpf(260.0, 90.0, u) * t) * 0.45
+		samples[i] = (soft_noise + thump) * env
+	return _make_wav(samples)
+
+
+func _bake_smoke() -> AudioStreamWAV:
+	var dur: float = 0.46
+	var count: int = int(dur * float(MIX_RATE))
+	var samples: PackedFloat32Array = PackedFloat32Array()
+	samples.resize(count)
+	var prev: float = 0.0
+	for i: int in range(count):
+		var t: float = float(i) / float(MIX_RATE)
+		var u: float = clampf(t / dur, 0.0, 1.0)
+		var env: float = sin(PI * u) * exp(-u * 1.4)
+		var white: float = _rng.randf_range(-1.0, 1.0)
+		prev = lerpf(prev, white, 0.22)
+		samples[i] = clampf((white - prev * 0.6) * env * 0.55, -1.0, 1.0)
+	return _make_wav(samples)
+
+
+func _bake_heart_attack() -> AudioStreamWAV:
+	var dur: float = 0.85
+	var count: int = int(dur * float(MIX_RATE))
+	var samples: PackedFloat32Array = PackedFloat32Array()
+	samples.resize(count)
+	for i: int in range(count):
+		var t: float = float(i) / float(MIX_RATE)
+		var drop: float = sin(TAU * lerpf(95.0, 38.0, clampf(t / 0.35, 0.0, 1.0)) * t) * exp(-t * 5.0) * 0.65
+		var flatline_env: float = clampf((t - 0.12) / 0.12, 0.0, 1.0) * exp(-maxf(t - 0.45, 0.0) * 3.5)
+		var beep: float = sin(TAU * 980.0 * t) * flatline_env * 0.45
+		samples[i] = clampf(drop + beep, -1.0, 1.0)
+	return _make_wav(samples)
+
+
+func _bake_ui_click() -> AudioStreamWAV:
+	var dur: float = 0.045
+	var count: int = int(dur * float(MIX_RATE))
+	var samples: PackedFloat32Array = PackedFloat32Array()
+	samples.resize(count)
+	for i: int in range(count):
+		var t: float = float(i) / float(MIX_RATE)
+		var tone: float = sin(TAU * 1450.0 * t) * exp(-t * 85.0) * 0.55
+		var snap: float = _rng.randf_range(-1.0, 1.0) * exp(-t * 140.0) * 0.25
+		samples[i] = tone + snap
+	return _make_wav(samples)

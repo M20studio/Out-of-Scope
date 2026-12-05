@@ -1,0 +1,574 @@
+extends Node3D
+## Manages crowd spawning (1 Target, 5 Lookalikes, 6 Waiters, varied guests),
+## O(n) spatial hash grid boids simulation, panic scattering, and NPC hit raycasts.
+
+const NPCScript = preload("res://scripts/npc.gd")
+
+const ARENA_CLAMP: float = 19.5
+const CELL_SIZE: float = 2.5
+const SEP_RADIUS: float = 1.40
+const NEIGHBOR_RADIUS: float = 2.60
+
+const COAT_PALETTE: Array[Color] = [
+	Color(0.76, 0.16, 0.28),
+	Color(0.88, 0.78, 0.18),
+	Color(0.14, 0.65, 0.68),
+	Color(0.52, 0.22, 0.68),
+	Color(0.90, 0.45, 0.14),
+	Color(0.16, 0.56, 0.30),
+]
+
+const GUEST_EXTRA_COATS: Array[Color] = [
+	Color(0.24, 0.34, 0.56),
+	Color(0.58, 0.46, 0.34),
+	Color(0.78, 0.48, 0.58),
+	Color(0.32, 0.46, 0.38),
+]
+
+const HAT_DEFS: Array[Dictionary] = [
+	{"type": "tophat", "color": Color(0.14, 0.14, 0.18)},
+	{"type": "cap", "color": Color(0.88, 0.20, 0.18)},
+	{"type": "beret", "color": Color(0.20, 0.42, 0.82)},
+	{"type": "fedora", "color": Color(0.62, 0.44, 0.24)},
+]
+
+const HABIT_DEFS: Array[Dictionary] = [
+	{"id": "checks_phone", "accessory": "phone"},
+	{"id": "waves_hands", "accessory": "briefcase"},
+	{"id": "umbrella", "accessory": "umbrella"},
+	{"id": "dances", "accessory": "glasses"},
+	{"id": "spins_hat", "accessory": "mustache"},
+]
+
+const SKIN_TONES: Array[Color] = [
+	Color(0.95, 0.80, 0.68),
+	Color(0.86, 0.67, 0.52),
+	Color(0.66, 0.45, 0.32),
+]
+
+const HAIR_TONES: Array[Color] = [
+	Color(0.15, 0.10, 0.08),
+	Color(0.45, 0.28, 0.14),
+	Color(0.82, 0.72, 0.35),
+	Color(0.75, 0.25, 0.12),
+]
+
+var _npcs: Array[NPCScript] = []
+var _target_npc: NPCScript = null
+var _obstacles: Array[Dictionary] = []
+var _poi_list: Array[Vector2] = []
+
+var _goal_positions: Array[Vector2] = []
+var _goal_timers: Array[float] = []
+var _wait_timers: Array[float] = []
+var _walk_speeds: Array[float] = []
+var _panic_dirs: Array[Vector2] = []
+var _panic_step_timers: Array[float] = []
+var _panic_speeds: Array[float] = []
+
+var _grid: Dictionary = {}
+var _panic_timer: float = 0.0
+var _panic_origin: Vector2 = Vector2.ZERO
+var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+
+
+func _ready() -> void:
+	_rng.randomize()
+
+
+func spawn_crowd(
+	target_profile: Dictionary,
+	count: int,
+	obstacles: Array[Dictionary],
+	poi_list: Array[Vector3]
+) -> void:
+	for child: Node in get_children():
+		child.queue_free()
+
+	_npcs.clear()
+	_target_npc = null
+	_obstacles = obstacles.duplicate(true)
+	_poi_list.clear()
+	for p: Vector3 in poi_list:
+		_poi_list.append(Vector2(p.x, p.z))
+	if _poi_list.is_empty():
+		_poi_list.append(Vector2.ZERO)
+
+	_goal_positions.clear()
+	_goal_timers.clear()
+	_wait_timers.clear()
+	_walk_speeds.clear()
+	_panic_dirs.clear()
+	_panic_step_timers.clear()
+	_panic_speeds.clear()
+	_panic_timer = 0.0
+
+	var total: int = maxi(count, 12)
+	var placed_positions: Array[Vector2] = []
+
+	# 1. Exact Target
+	_spawn_single_npc(target_profile, true, placed_positions)
+
+	# 2. 5 Lookalikes sharing 1-2 traits for visual noise
+	for l_idx: int in range(5):
+		var look_profile: Dictionary = _make_lookalike_profile(target_profile, l_idx)
+		_spawn_single_npc(look_profile, false, placed_positions)
+
+	# 3. 6 Matching Tuxedo Waiters
+	for _w_idx: int in range(6):
+		var waiter_profile: Dictionary = _make_waiter_profile()
+		_spawn_single_npc(waiter_profile, false, placed_positions)
+
+	# 4. Remaining varied guests
+	var guest_count: int = total - 12
+	for _g_idx: int in range(guest_count):
+		var guest_profile: Dictionary = _make_guest_profile(target_profile)
+		_spawn_single_npc(guest_profile, false, placed_positions)
+
+
+func update_crowd(delta: float) -> void:
+	if delta <= 0.0 or _npcs.is_empty():
+		return
+
+	var dt: float = minf(delta, 0.05)
+	_panic_timer = maxf(0.0, _panic_timer - dt)
+	var panicking: bool = _panic_timer > 0.0
+
+	_rebuild_spatial_grid()
+
+	var n: int = _npcs.size()
+	for i: int in range(n):
+		var npc: NPCScript = _npcs[i]
+		if not is_instance_valid(npc):
+			continue
+		if not npc.is_alive:
+			npc.update_animation(dt, panicking)
+			continue
+
+		var pos: Vector2 = npc.pos_2d
+		var vel: Vector2 = npc.vel_2d
+
+		var sep: Vector2 = Vector2.ZERO
+		var align: Vector2 = Vector2.ZERO
+		var coh: Vector2 = Vector2.ZERO
+		var neighbor_count: int = 0
+
+		var cell: Vector2i = _pos_to_cell(pos)
+		for cx: int in range(-1, 2):
+			for cy: int in range(-1, 2):
+				var key: Vector2i = Vector2i(cell.x + cx, cell.y + cy)
+				if not _grid.has(key):
+					continue
+				var bucket: Array = _grid[key] as Array
+				for idx_var: Variant in bucket:
+					var j: int = int(idx_var)
+					if j == i:
+						continue
+					var other: NPCScript = _npcs[j]
+					var diff: Vector2 = pos - other.pos_2d
+					var d2: float = diff.length_squared()
+					if d2 > NEIGHBOR_RADIUS * NEIGHBOR_RADIUS or d2 < 0.00001:
+						continue
+					var d: float = sqrt(d2)
+					if d < SEP_RADIUS:
+						sep += (diff / d) * ((SEP_RADIUS - d) / SEP_RADIUS)
+					align += other.vel_2d
+					coh += other.pos_2d
+					neighbor_count += 1
+
+		var boid_force: Vector2 = sep * 5.2
+		if neighbor_count > 0:
+			var inv_n: float = 1.0 / float(neighbor_count)
+			align *= inv_n
+			coh = (coh * inv_n) - pos
+			if not panicking:
+				boid_force += (align - vel) * 0.45
+				boid_force += coh * 0.30
+
+		var desired_vel: Vector2 = Vector2.ZERO
+		if panicking:
+			_panic_step_timers[i] -= dt
+			if _panic_step_timers[i] <= 0.0:
+				_panic_step_timers[i] = _rng.randf_range(0.75, 1.65)
+				var angle: float = _rng.randf_range(0.0, TAU)
+				_panic_dirs[i] = Vector2(cos(angle), sin(angle))
+
+			var flee_vec: Vector2 = Vector2.ZERO
+			var from_shot: Vector2 = pos - _panic_origin
+			var shot_dist: float = from_shot.length()
+			if shot_dist < 16.0 and shot_dist > 0.01:
+				flee_vec = (from_shot / shot_dist) * (1.8 * (1.0 - shot_dist / 16.0))
+
+			var panic_heading: Vector2 = (_panic_dirs[i] + flee_vec).normalized()
+			desired_vel = panic_heading * _panic_speeds[i]
+		else:
+			if _wait_timers[i] > 0.0:
+				_wait_timers[i] -= dt
+				desired_vel = Vector2.ZERO
+			else:
+				_goal_timers[i] -= dt
+				var to_goal: Vector2 = _goal_positions[i] - pos
+				var dist_goal: float = to_goal.length()
+				if dist_goal < 1.35 or _goal_timers[i] <= 0.0:
+					_wait_timers[i] = _rng.randf_range(0.8, 2.4)
+					_goal_positions[i] = _pick_poi_goal()
+					_goal_timers[i] = _rng.randf_range(6.0, 12.0)
+				else:
+					desired_vel = (to_goal / dist_goal) * _walk_speeds[i]
+
+		# Obstacle avoidance steering
+		var obs_force: Vector2 = Vector2.ZERO
+		for obs: Dictionary in _obstacles:
+			var obs_pos: Vector2 = obs["pos"] as Vector2
+			var obs_rad: float = float(obs["radius"])
+			var avoid_rad: float = obs_rad + 0.95
+			var away: Vector2 = pos - obs_pos
+			var d2_obs: float = away.length_squared()
+			if d2_obs < avoid_rad * avoid_rad and d2_obs > 0.00001:
+				var d_obs: float = sqrt(d2_obs)
+				var strength: float = (avoid_rad - d_obs) / 0.95
+				obs_force += (away / d_obs) * (strength * 8.5)
+
+		# Soft arena border push
+		var border_force: Vector2 = Vector2.ZERO
+		var soft_edge: float = ARENA_CLAMP - 1.4
+		if pos.x > soft_edge:
+			border_force.x -= (pos.x - soft_edge) * 5.0
+		elif pos.x < -soft_edge:
+			border_force.x += (-soft_edge - pos.x) * 5.0
+		if pos.y > soft_edge:
+			border_force.y -= (pos.y - soft_edge) * 5.0
+		elif pos.y < -soft_edge:
+			border_force.y += (-soft_edge - pos.y) * 5.0
+
+		var target_vel: Vector2 = desired_vel + boid_force + obs_force + border_force
+		var max_speed: float = _panic_speeds[i] if panicking else _walk_speeds[i]
+		if target_vel.length() > max_speed:
+			target_vel = target_vel.normalized() * max_speed
+
+		var accel: float = 9.0 if panicking else 4.5
+		vel = vel.lerp(target_vel, clampf(dt * accel, 0.0, 1.0))
+		pos += vel * dt
+
+		# Hard obstacle push-out so NPCs never clip inside props
+		for obs: Dictionary in _obstacles:
+			var obs_pos: Vector2 = obs["pos"] as Vector2
+			var min_dist: float = float(obs["radius"]) + 0.42
+			var away: Vector2 = pos - obs_pos
+			var d_obs: float = away.length()
+			if d_obs < min_dist:
+				var normal: Vector2 = Vector2.RIGHT if d_obs < 0.001 else (away / d_obs)
+				pos = obs_pos + normal * min_dist
+				var inward: float = vel.dot(normal)
+				if inward < 0.0:
+					vel -= normal * inward
+
+		# Hard square clamping [-19.5, 19.5]
+		if pos.x < -ARENA_CLAMP:
+			pos.x = -ARENA_CLAMP
+			vel.x = absf(vel.x) * 0.5
+		elif pos.x > ARENA_CLAMP:
+			pos.x = ARENA_CLAMP
+			vel.x = -absf(vel.x) * 0.5
+		if pos.y < -ARENA_CLAMP:
+			pos.y = -ARENA_CLAMP
+			vel.y = absf(vel.y) * 0.5
+		elif pos.y > ARENA_CLAMP:
+			pos.y = ARENA_CLAMP
+			vel.y = -absf(vel.y) * 0.5
+
+		npc.pos_2d = pos
+		npc.vel_2d = vel
+		npc.position = Vector3(pos.x, 0.0, pos.y)
+		npc.update_animation(dt, panicking)
+
+
+func trigger_panic(shot_pos: Vector3, duration: float = 12.5) -> void:
+	_panic_origin = Vector2(shot_pos.x, shot_pos.z)
+	_panic_timer = maxf(duration, 0.5)
+
+	for i: int in range(_npcs.size()):
+		var npc: NPCScript = _npcs[i]
+		if not is_instance_valid(npc) or not npc.is_alive:
+			continue
+		_wait_timers[i] = 0.0
+		_panic_step_timers[i] = _rng.randf_range(0.5, 1.4)
+		var away: Vector2 = npc.pos_2d - _panic_origin
+		var base_angle: float = _rng.randf_range(0.0, TAU) if away.length_squared() < 0.05 else away.angle()
+		var scatter_angle: float = base_angle + _rng.randf_range(-0.95, 0.95)
+		var burst_dir: Vector2 = Vector2(cos(scatter_angle), sin(scatter_angle))
+		_panic_dirs[i] = burst_dir
+		npc.vel_2d = burst_dir * _panic_speeds[i]
+
+
+func is_panicking() -> bool:
+	return _panic_timer > 0.0
+
+
+func get_target_position() -> Vector3:
+	if is_instance_valid(_target_npc):
+		return _target_npc.global_position if _target_npc.is_inside_tree() else _target_npc.position
+	return Vector3.ZERO
+
+
+func raycast_npcs(ray_origin: Vector3, ray_dir: Vector3, max_dist: float) -> Dictionary:
+	if ray_dir.length_squared() <= 0.000001 or max_dist <= 0.0:
+		return {
+			"hit": false,
+			"npc": null,
+			"is_target": false,
+			"headshot": false,
+			"hit_pos": ray_origin,
+		}
+
+	var dir: Vector3 = ray_dir.normalized()
+	var best_dist: float = max_dist
+	var best_npc: NPCScript = null
+	var best_headshot: bool = false
+
+	for npc: NPCScript in _npcs:
+		if not is_instance_valid(npc) or not npc.is_alive:
+			continue
+		var res: Dictionary = npc.test_ray_hit(ray_origin, dir)
+		if bool(res.get("hit", false)):
+			var d: float = float(res.get("distance", max_dist + 1.0))
+			if d <= best_dist:
+				best_dist = d
+				best_npc = npc
+				best_headshot = bool(res.get("headshot", false))
+
+	if best_npc != null:
+		return {
+			"hit": true,
+			"npc": best_npc,
+			"is_target": best_npc.is_target,
+			"headshot": best_headshot,
+			"hit_pos": ray_origin + dir * best_dist,
+		}
+
+	return {
+		"hit": false,
+		"npc": null,
+		"is_target": false,
+		"headshot": false,
+		"hit_pos": ray_origin + dir * max_dist,
+	}
+
+
+func _spawn_single_npc(
+	profile: Dictionary,
+	is_target_flag: bool,
+	placed_positions: Array[Vector2]
+) -> void:
+	var npc: NPCScript = NPCScript.new()
+	npc.setup(profile, is_target_flag)
+
+	var spawn_pos: Vector2 = _find_spawn_pos(placed_positions)
+	placed_positions.append(spawn_pos)
+
+	npc.pos_2d = spawn_pos
+	var init_angle: float = _rng.randf_range(0.0, TAU)
+	var init_speed: float = _rng.randf_range(1.5, 2.2)
+	npc.vel_2d = Vector2(cos(init_angle), sin(init_angle)) * 0.4
+	npc.position = Vector3(spawn_pos.x, 0.0, spawn_pos.y)
+	npc.rotation.y = init_angle
+
+	add_child(npc)
+	_npcs.append(npc)
+	if is_target_flag:
+		_target_npc = npc
+
+	_goal_positions.append(_pick_poi_goal())
+	_goal_timers.append(_rng.randf_range(3.0, 9.0))
+	_wait_timers.append(_rng.randf_range(0.0, 1.5))
+	_walk_speeds.append(init_speed)
+	_panic_dirs.append(Vector2(cos(init_angle), sin(init_angle)))
+	_panic_step_timers.append(_rng.randf_range(0.6, 1.4))
+	_panic_speeds.append(_rng.randf_range(4.8, 6.2))
+
+
+func _find_spawn_pos(placed: Array[Vector2]) -> Vector2:
+	for _attempt: int in range(60):
+		var candidate: Vector2 = Vector2(
+			_rng.randf_range(-18.0, 18.0),
+			_rng.randf_range(-14.0, 18.0)
+		)
+		if not _is_clear_of_obstacles(candidate, 0.70):
+			continue
+		var crowded: bool = false
+		for p: Vector2 in placed:
+			if candidate.distance_squared_to(p) < 1.0:
+				crowded = true
+				break
+		if not crowded:
+			return candidate
+	return _pick_poi_goal()
+
+
+func _pick_poi_goal() -> Vector2:
+	var base: Vector2 = _poi_list[_rng.randi_range(0, _poi_list.size() - 1)]
+	for _attempt: int in range(12):
+		var offset: Vector2 = Vector2(
+			_rng.randf_range(-2.6, 2.6),
+			_rng.randf_range(-2.6, 2.6)
+		)
+		var cand: Vector2 = Vector2(
+			clampf(base.x + offset.x, -18.5, 18.5),
+			clampf(base.y + offset.y, -14.2, 18.5)
+		)
+		if _is_clear_of_obstacles(cand, 0.65):
+			return cand
+	return base
+
+
+func _is_clear_of_obstacles(pos: Vector2, margin: float) -> bool:
+	for obs: Dictionary in _obstacles:
+		var obs_pos: Vector2 = obs["pos"] as Vector2
+		var min_r: float = float(obs["radius"]) + margin
+		if pos.distance_squared_to(obs_pos) < min_r * min_r:
+			return false
+	return true
+
+
+func _rebuild_spatial_grid() -> void:
+	_grid.clear()
+	for i: int in range(_npcs.size()):
+		var npc: NPCScript = _npcs[i]
+		if not is_instance_valid(npc) or not npc.is_alive:
+			continue
+		var cell: Vector2i = _pos_to_cell(npc.pos_2d)
+		if not _grid.has(cell):
+			_grid[cell] = [i]
+		else:
+			var bucket: Array = _grid[cell] as Array
+			bucket.append(i)
+
+
+func _pos_to_cell(pos: Vector2) -> Vector2i:
+	return Vector2i(int(floorf(pos.x / CELL_SIZE)), int(floorf(pos.y / CELL_SIZE)))
+
+
+func _make_lookalike_profile(target: Dictionary, idx: int) -> Dictionary:
+	var target_coat: Color = target.get("coat_color", COAT_PALETTE[0]) as Color
+	var target_hat_type: String = String(target.get("hat_type", "tophat"))
+	var target_hat_color: Color = target.get("hat_color", Color.BLACK) as Color
+	var target_acc: String = String(target.get("accessory", "none"))
+	var target_habit: String = String(target.get("habit_id", ""))
+
+	var other_coat: Color = _pick_different_coat(target_coat)
+	var other_hat: Dictionary = _pick_different_hat(target_hat_type)
+	var other_habit: Dictionary = _pick_different_habit(target_habit)
+
+	var coat: Color = other_coat
+	var hat_type: String = String(other_hat["type"])
+	var hat_color: Color = other_hat["color"] as Color
+	var acc: String = String(other_habit["accessory"])
+	var habit: String = String(other_habit["id"])
+
+	# Share 1-2 traits depending on lookalike slot while keeping target unique
+	if idx == 0:
+		coat = target_coat
+		hat_type = target_hat_type
+		hat_color = target_hat_color
+	elif idx == 1:
+		coat = target_coat
+		acc = target_acc
+		if target_acc == "umbrella":
+			habit = "dances"
+	elif idx == 2:
+		hat_type = target_hat_type
+		hat_color = target_hat_color
+		habit = target_habit
+	elif idx == 3:
+		coat = target_coat
+	else:
+		hat_type = target_hat_type
+		hat_color = target_hat_color
+		acc = target_acc
+		if target_acc == "umbrella":
+			habit = "waves_hands"
+
+	return {
+		"coat_color": coat,
+		"hat_type": hat_type,
+		"hat_color": hat_color,
+		"accessory": acc,
+		"habit_id": habit,
+		"skin_color": SKIN_TONES[_rng.randi_range(0, SKIN_TONES.size() - 1)],
+		"hair_color": HAIR_TONES[_rng.randi_range(0, HAIR_TONES.size() - 1)],
+	}
+
+
+func _make_waiter_profile() -> Dictionary:
+	return {
+		"coat_color": Color(0.11, 0.11, 0.14),
+		"hat_type": "none",
+		"hat_color": Color(0.11, 0.11, 0.14),
+		"accessory": "none",
+		"habit_id": "",
+		"skin_color": SKIN_TONES[_rng.randi_range(0, SKIN_TONES.size() - 1)],
+		"hair_color": HAIR_TONES[_rng.randi_range(0, HAIR_TONES.size() - 1)],
+	}
+
+
+func _make_guest_profile(target: Dictionary) -> Dictionary:
+	var target_coat: Color = target.get("coat_color", COAT_PALETTE[0]) as Color
+	var target_hat_type: String = String(target.get("hat_type", ""))
+	var target_habit: String = String(target.get("habit_id", ""))
+
+	var all_coats: Array[Color] = []
+	all_coats.append_array(COAT_PALETTE)
+	all_coats.append_array(GUEST_EXTRA_COATS)
+	var coat: Color = all_coats[_rng.randi_range(0, all_coats.size() - 1)]
+
+	var hat_type: String = "none"
+	var hat_color: Color = Color(0.2, 0.2, 0.2)
+	if _rng.randf() < 0.72:
+		var hd: Dictionary = HAT_DEFS[_rng.randi_range(0, HAT_DEFS.size() - 1)]
+		hat_type = String(hd["type"])
+		hat_color = hd["color"] as Color
+
+	var acc: String = "none"
+	var habit: String = ""
+	if _rng.randf() < 0.65:
+		var hb: Dictionary = HABIT_DEFS[_rng.randi_range(0, HABIT_DEFS.size() - 1)]
+		habit = String(hb["id"])
+		acc = String(hb["accessory"])
+
+	# Guarantee no random guest accidentally matches target's full signature
+	if coat.is_equal_approx(target_coat) and hat_type == target_hat_type and habit == target_habit:
+		coat = _pick_different_coat(target_coat)
+
+	return {
+		"coat_color": coat,
+		"hat_type": hat_type,
+		"hat_color": hat_color,
+		"accessory": acc,
+		"habit_id": habit,
+		"skin_color": SKIN_TONES[_rng.randi_range(0, SKIN_TONES.size() - 1)],
+		"hair_color": HAIR_TONES[_rng.randi_range(0, HAIR_TONES.size() - 1)],
+	}
+
+
+func _pick_different_coat(avoid: Color) -> Color:
+	var choices: Array[Color] = []
+	for c: Color in COAT_PALETTE:
+		if not c.is_equal_approx(avoid):
+			choices.append(c)
+	return choices[_rng.randi_range(0, choices.size() - 1)]
+
+
+func _pick_different_hat(avoid_type: String) -> Dictionary:
+	var choices: Array[Dictionary] = []
+	for hd: Dictionary in HAT_DEFS:
+		if String(hd["type"]) != avoid_type:
+			choices.append(hd)
+	return choices[_rng.randi_range(0, choices.size() - 1)]
+
+
+func _pick_different_habit(avoid_id: String) -> Dictionary:
+	var choices: Array[Dictionary] = []
+	for hb: Dictionary in HABIT_DEFS:
+		if String(hb["id"]) != avoid_id:
+			choices.append(hb)
+	return choices[_rng.randi_range(0, choices.size() - 1)]
