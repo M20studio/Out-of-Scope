@@ -4,25 +4,24 @@ extends Node3D
 
 const NPCScript = preload("res://scripts/npc.gd")
 
-const ARENA_CLAMP: float = 19.5
+const ARENA_CLAMP: float = 19.0
+const ARENA_Z_MIN: float = -13.8
 const CELL_SIZE: float = 2.5
 const SEP_RADIUS: float = 1.40
 const NEIGHBOR_RADIUS: float = 2.60
 
 const COAT_PALETTE: Array[Color] = [
-	Color(0.76, 0.16, 0.28),
-	Color(0.88, 0.78, 0.18),
-	Color(0.14, 0.65, 0.68),
-	Color(0.52, 0.22, 0.68),
-	Color(0.90, 0.45, 0.14),
-	Color(0.16, 0.56, 0.30),
+	Color(0.84, 0.14, 0.20),
+	Color(0.95, 0.86, 0.12),
+	Color(0.14, 0.36, 0.88),
+	Color(0.12, 0.66, 0.30),
+	Color(0.58, 0.18, 0.78),
+	Color(0.94, 0.94, 0.96),
 ]
 
 const GUEST_EXTRA_COATS: Array[Color] = [
-	Color(0.24, 0.34, 0.56),
-	Color(0.58, 0.46, 0.34),
-	Color(0.78, 0.48, 0.58),
-	Color(0.32, 0.46, 0.38),
+	Color(0.28, 0.30, 0.36),
+	Color(0.42, 0.28, 0.20),
 ]
 
 const HAT_DEFS: Array[Dictionary] = [
@@ -238,8 +237,8 @@ func update_crowd(delta: float) -> void:
 			border_force.x += (-soft_edge - pos.x) * 5.0
 		if pos.y > soft_edge:
 			border_force.y -= (pos.y - soft_edge) * 5.0
-		elif pos.y < -soft_edge:
-			border_force.y += (-soft_edge - pos.y) * 5.0
+		if pos.y < ARENA_Z_MIN + 1.4:
+			border_force.y += (ARENA_Z_MIN + 1.4 - pos.y) * 5.0
 
 		var target_vel: Vector2 = desired_vel + boid_force + obs_force + border_force
 		var max_speed: float = _panic_speeds[i] if panicking else _walk_speeds[i]
@@ -270,8 +269,8 @@ func update_crowd(delta: float) -> void:
 		elif pos.x > ARENA_CLAMP:
 			pos.x = ARENA_CLAMP
 			vel.x = -absf(vel.x) * 0.5
-		if pos.y < -ARENA_CLAMP:
-			pos.y = -ARENA_CLAMP
+		if pos.y < ARENA_Z_MIN:
+			pos.y = ARENA_Z_MIN
 			vel.y = absf(vel.y) * 0.5
 		elif pos.y > ARENA_CLAMP:
 			pos.y = ARENA_CLAMP
@@ -465,28 +464,20 @@ func _make_lookalike_profile(target: Dictionary, idx: int) -> Dictionary:
 	var acc: String = String(other_habit["accessory"])
 	var habit: String = String(other_habit["id"])
 
-	# Share 1-2 traits depending on lookalike slot while keeping target unique
+	# Share 1 trait only depending on lookalike slot so target remains clearly distinct
 	if idx == 0:
 		coat = target_coat
-		hat_type = target_hat_type
-		hat_color = target_hat_color
 	elif idx == 1:
 		coat = target_coat
-		acc = target_acc
-		if target_acc == "umbrella":
-			habit = "dances"
 	elif idx == 2:
 		hat_type = target_hat_type
 		hat_color = target_hat_color
-		habit = target_habit
 	elif idx == 3:
-		coat = target_coat
-	else:
 		hat_type = target_hat_type
 		hat_color = target_hat_color
+	else:
 		acc = target_acc
-		if target_acc == "umbrella":
-			habit = "waves_hands"
+		habit = target_habit
 
 	return {
 		"coat_color": coat,
@@ -517,7 +508,9 @@ func _make_guest_profile(target: Dictionary) -> Dictionary:
 	var target_habit: String = String(target.get("habit_id", ""))
 
 	var all_coats: Array[Color] = []
-	all_coats.append_array(COAT_PALETTE)
+	for c: Color in COAT_PALETTE:
+		if not c.is_equal_approx(target_coat):
+			all_coats.append(c)
 	all_coats.append_array(GUEST_EXTRA_COATS)
 	var coat: Color = all_coats[_rng.randi_range(0, all_coats.size() - 1)]
 

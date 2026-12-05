@@ -1,5 +1,5 @@
 extends SceneTree
-## Captures verification screenshots of Menu, WANTED poster, and Mansion in-scope view.
+## Captures 5 verification screenshots across Menu, Mode, 3D Dossier, and active Gameplay events.
 
 
 func _initialize() -> void:
@@ -10,16 +10,39 @@ func _initialize() -> void:
 
 
 func _run_capture(main_node: Node3D) -> void:
-	await create_timer(0.3).timeout
+	await create_timer(0.35).timeout
 	_save_shot("res://screenshots/01_menu_sniper.png")
 
+	main_node.call("_on_play_clicked")
+	await create_timer(0.20).timeout
+	_save_shot("res://screenshots/02_mode_select.png")
+
 	main_node.call("_on_mode_selected", 0)
-	await create_timer(0.25).timeout
-	_save_shot("res://screenshots/02_wanted_poster.png")
+	await create_timer(0.35).timeout
+	_save_shot("res://screenshots/03_dossier_3d.png")
 
 	main_node.call("_start_new_round")
-	await create_timer(0.45).timeout
-	_save_shot("res://screenshots/03_mansion_scope.png")
+	await create_timer(0.30).timeout
+	var ev_dir: Node = main_node.get_node("EventDirector")
+	var rig: Node3D = main_node.get_node("SniperRig")
+	var hud: CanvasLayer = main_node.get_node("Hud")
+	ev_dir.call("_start_event", "mosquito", rig)
+	ev_dir.call("update_events", 2.2, rig)
+	hud.call("show_toast", "НЕ ТОТ! ПАНИЧЕСКАЯ АТАКА! (Тряска усилилась!)")
+	main_node.call("_process_playing", 0.02)
+	await create_timer(0.15).timeout
+	_save_shot("res://screenshots/04_gameplay_mosquito_toast.png")
+
+	ev_dir.call("handle_action_key", rig)
+	var gs: Node = root.get_node("GameState")
+	gs.call("set_trait", "conjunctivitis", true)
+	gs.call("set_trait", "dry_eyes", true)
+	gs.set("panic", 0.28)
+	ev_dir.call("_start_event", "dry_eyes", rig)
+	ev_dir.call("update_events", 2.5, rig)
+	main_node.call("_process_playing", 0.02)
+	await create_timer(0.15).timeout
+	_save_shot("res://screenshots/05_gameplay_conjunctivitis_panic.png")
 
 	quit(0)
 

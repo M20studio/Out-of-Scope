@@ -37,6 +37,10 @@ var _panic_attack_timer: float = 0.0
 var _fly_agitation: bool = false
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
+var _insect_root: Node3D = null
+var _insect_models: Dictionary = {}
+var _insect_wings: Array[Node3D] = []
+
 
 func _ready() -> void:
 	_rng.randomize()
@@ -52,9 +56,10 @@ func _ready() -> void:
 	_camera.position = CAMERA_POS
 	_camera.rotation_order = EULER_ORDER_YXZ
 	_camera.fov = FOV_DEFAULT
-	_camera.near = 0.25
+	_camera.near = 0.05
 	_camera.far = 600.0
 	add_child(_camera)
+	_build_3d_insects()
 	_apply_camera_rotation(Vector2.ZERO)
 
 
@@ -66,6 +71,7 @@ func set_active(enabled: bool) -> void:
 		_kick_deg = Vector2.ZERO
 		_fly_agitation = false
 		extra_tremor = 0.0
+		set_insect_3d("", Vector2.ZERO, 0.0)
 
 
 func handle_input_event(event: InputEvent) -> void:
@@ -186,6 +192,130 @@ func trigger_panic_attack() -> void:
 
 func set_fly_agitation(active: bool) -> void:
 	_fly_agitation = active
+
+
+func set_insect_3d(insect_id: String, norm_offset: Vector2, t: float) -> void:
+	if _insect_root == null:
+		return
+	if insect_id == "" or not _insect_models.has(insect_id):
+		_insect_root.visible = false
+		return
+
+	_insect_root.visible = true
+	for k: Variant in _insect_models.keys():
+		var m: Node3D = _insect_models[k] as Node3D
+		m.visible = (String(k) == insect_id)
+
+	var fov_rad: float = deg_to_rad(_camera.fov if _camera != null else FOV_DEFAULT)
+	var half_h: float = tan(fov_rad * 0.5) * 0.72
+	var half_w: float = half_h * 1.45
+	_insect_root.position = Vector3(
+		norm_offset.x * half_w,
+		-norm_offset.y * half_h,
+		-0.72
+	)
+	_insect_root.scale = Vector3.ONE * 0.48
+	_insect_root.rotation = Vector3(
+		0.22 + sin(t * 9.0) * 0.14,
+		0.58 + cos(t * 7.0) * 0.22,
+		sin(t * 14.0) * 0.16
+	)
+	var wing_flap: float = sin(t * 62.0) * 0.55
+	for i: int in range(_insect_wings.size()):
+		var w: Node3D = _insect_wings[i]
+		w.rotation.z = wing_flap if (i % 2 == 0) else -wing_flap
+
+
+func _build_3d_insects() -> void:
+	if _camera == null:
+		return
+	_insect_root = Node3D.new()
+	_insect_root.name = "ScopeInsects3D"
+	_insect_root.visible = false
+	_camera.add_child(_insect_root)
+
+	var insect_light: OmniLight3D = OmniLight3D.new()
+	insect_light.position = Vector3(0.15, 0.25, 0.35)
+	insect_light.light_energy = 1.4
+	insect_light.omni_range = 2.0
+	insect_light.shadow_enabled = false
+	_insect_root.add_child(insect_light)
+
+	var wing_mat: StandardMaterial3D = StandardMaterial3D.new()
+	wing_mat.albedo_color = Color(0.86, 0.94, 1.0, 0.68)
+	wing_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	wing_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+
+	# 1. 3D Муха
+	var fly_node: Node3D = Node3D.new()
+	_insect_root.add_child(fly_node)
+	var fly_body_mat: StandardMaterial3D = _insect_mat(Color(0.10, 0.11, 0.13))
+	var fly_eye_mat: StandardMaterial3D = _insect_mat(Color(0.75, 0.12, 0.14))
+	_add_insect_sphere(fly_node, Vector3(0.0, 0.0, 0.0), Vector3(0.011, 0.010, 0.016), fly_body_mat)
+	_add_insect_sphere(fly_node, Vector3(-0.005, 0.004, 0.012), Vector3(0.005, 0.005, 0.005), fly_eye_mat)
+	_add_insect_sphere(fly_node, Vector3(0.005, 0.004, 0.012), Vector3(0.005, 0.005, 0.005), fly_eye_mat)
+	_add_insect_wing(fly_node, Vector3(-0.012, 0.008, -0.002), Vector3(0.016, 0.002, 0.010), wing_mat)
+	_add_insect_wing(fly_node, Vector3(0.012, 0.008, -0.002), Vector3(0.016, 0.002, 0.010), wing_mat)
+	_insect_models["fly"] = fly_node
+
+	# 2. 3D Пчела
+	var bee_node: Node3D = Node3D.new()
+	_insect_root.add_child(bee_node)
+	var bee_yellow: StandardMaterial3D = _insect_mat(Color(0.96, 0.76, 0.10))
+	var bee_black: StandardMaterial3D = _insect_mat(Color(0.08, 0.07, 0.06))
+	_add_insect_sphere(bee_node, Vector3(0.0, 0.0, 0.0), Vector3(0.015, 0.014, 0.022), bee_yellow)
+	_add_insect_sphere(bee_node, Vector3(0.0, 0.0, -0.006), Vector3(0.0155, 0.0145, 0.006), bee_black)
+	_add_insect_sphere(bee_node, Vector3(0.0, 0.0, 0.007), Vector3(0.0145, 0.0135, 0.006), bee_black)
+	_add_insect_sphere(bee_node, Vector3(0.0, 0.002, 0.020), Vector3(0.009, 0.009, 0.009), bee_black)
+	_add_insect_wing(bee_node, Vector3(-0.016, 0.010, 0.0), Vector3(0.020, 0.002, 0.012), wing_mat)
+	_add_insect_wing(bee_node, Vector3(0.016, 0.010, 0.0), Vector3(0.020, 0.002, 0.012), wing_mat)
+	_insect_models["bee"] = bee_node
+
+	# 3. 3D Комар
+	var mos_node: Node3D = Node3D.new()
+	_insect_root.add_child(mos_node)
+	var mos_body: StandardMaterial3D = _insect_mat(Color(0.18, 0.16, 0.16))
+	var mos_blood: StandardMaterial3D = _insect_mat(Color(0.62, 0.10, 0.12))
+	_add_insect_sphere(mos_node, Vector3(0.0, 0.0, -0.008), Vector3(0.006, 0.006, 0.018), mos_blood)
+	_add_insect_sphere(mos_node, Vector3(0.0, 0.002, 0.008), Vector3(0.007, 0.007, 0.009), mos_body)
+	_add_insect_sphere(mos_node, Vector3(0.0, 0.001, 0.020), Vector3(0.0015, 0.0015, 0.014), mos_body)
+	_add_insect_wing(mos_node, Vector3(-0.013, 0.007, 0.003), Vector3(0.018, 0.0015, 0.007), wing_mat)
+	_add_insect_wing(mos_node, Vector3(0.013, 0.007, 0.003), Vector3(0.018, 0.0015, 0.007), wing_mat)
+	_insect_models["mosquito"] = mos_node
+
+
+func _insect_mat(col: Color) -> StandardMaterial3D:
+	var m: StandardMaterial3D = StandardMaterial3D.new()
+	m.albedo_color = col
+	m.roughness = 0.5
+	return m
+
+
+func _add_insect_sphere(parent: Node3D, pos: Vector3, scale_v: Vector3, mat: Material) -> void:
+	var mi: MeshInstance3D = MeshInstance3D.new()
+	var sp: SphereMesh = SphereMesh.new()
+	sp.radius = 1.0
+	sp.height = 2.0
+	mi.mesh = sp
+	mi.scale = scale_v
+	mi.position = pos
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mi)
+
+
+func _add_insect_wing(parent: Node3D, pos: Vector3, size_v: Vector3, mat: Material) -> void:
+	var pivot: Node3D = Node3D.new()
+	pivot.position = pos
+	parent.add_child(pivot)
+	var mi: MeshInstance3D = MeshInstance3D.new()
+	var bm: BoxMesh = BoxMesh.new()
+	bm.size = size_v
+	mi.mesh = bm
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	pivot.add_child(mi)
+	_insect_wings.append(pivot)
 
 
 func get_aim_ray() -> Dictionary:

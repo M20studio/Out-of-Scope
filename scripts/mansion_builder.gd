@@ -403,7 +403,9 @@ func _build_buffet_table(origin: Vector3, cloth_color: Color) -> void:
 	_add_cylinder_visual(table, Vector3(-0.62, 1.14, -0.25), 0.04, 0.04, 0.26, _get_mat("gold"), 8)
 	_add_sphere_visual(table, Vector3(-0.62, 1.30, -0.25), 0.06, _get_mat("lamp_glow"))
 
-	obstacles.append({"pos": Vector2(origin.x, origin.z), "radius": 2.45})
+	obstacles.append({"pos": Vector2(origin.x - 1.2, origin.z), "radius": 1.55})
+	obstacles.append({"pos": Vector2(origin.x + 1.2, origin.z), "radius": 1.55})
+	obstacles.append({"pos": Vector2(origin.x, origin.z), "radius": 1.65})
 
 
 func _build_gazebo(origin: Vector3) -> void:
@@ -485,7 +487,7 @@ func _build_decorations() -> void:
 		_add_cylinder_visual(deco, lp + Vector3(0.0, 0.25, 0.0), 0.20, 0.30, 0.50, _get_mat("iron"), 8)
 		_add_sphere_visual(deco, lp + Vector3(0.0, 3.68, 0.0), 0.28, _get_mat("lamp_glow"))
 		_add_cylinder_visual(deco, lp + Vector3(0.0, 4.02, 0.0), 0.04, 0.34, 0.22, _get_mat("iron"), 8)
-		obstacles.append({"pos": Vector2(lp.x, lp.z), "radius": 0.65})
+		obstacles.append({"pos": Vector2(lp.x, lp.z), "radius": 1.05})
 
 
 func _build_panorama_backdrop() -> void:

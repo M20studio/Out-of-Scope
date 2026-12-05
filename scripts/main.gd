@@ -2,6 +2,7 @@ extends Node3D
 ## Главный контроллер игры Out-of-Scope: состояния, 5-минутный раунд, 5 патронов, трекер, выстрелы и автотест.
 
 @onready var menu_sniper: Node3D = $MenuSniper
+@onready var sun_light: DirectionalLight3D = $SunLight
 @onready var mansion: Node3D = $MansionWorld
 @onready var crowd: Node3D = $Crowd
 @onready var sniper_rig: Node3D = $SniperRig
@@ -46,6 +47,15 @@ func _unhandled_input(event: InputEvent) -> void:
 			elif key_ev.keycode == KEY_E:
 				if GameState.screen == GameState.Screen.PLAYING:
 					event_director.handle_action_key(sniper_rig)
+					return
+			elif key_ev.keycode == KEY_Q:
+				if GameState.screen == GameState.Screen.PLAYING:
+					if GameState.use_pill():
+						Sfx.play("smoke", -3.0, 1.1)
+						hud.show_toast("ТАБЛЕТКА ПРИНЯТА! ПУЛЬС СНИЖЕН.")
+					else:
+						Sfx.play("ui_click", -4.0, 0.7)
+						hud.show_toast("ТАБЛЕТКИ ЗАКОНЧИЛИСЬ!")
 					return
 
 	if GameState.screen == GameState.Screen.PLAYING:
@@ -182,6 +192,8 @@ func _enter_screen(new_screen: GameState.Screen) -> void:
 	]
 
 	menu_sniper.set_menu_active(show_menu_diorama)
+	if sun_light != null:
+		sun_light.visible = not show_menu_diorama
 	mansion.visible = not show_menu_diorama
 	crowd.visible = not show_menu_diorama
 	sniper_rig.set_active(is_playing)
@@ -301,16 +313,18 @@ func _run_selftest() -> void:
 	if GameState.screen == GameState.Screen.GAME_OVER and GameState.fail_reason == GameState.FailReason.TIME_UP:
 		passed += 1
 
-	# Test 6: Target elimination -> SUCCESS + money + endless next target
+	# Test 6: Stress Pill + Target elimination -> SUCCESS + money + endless next target
 	total += 1
 	_start_new_round()
+	GameState.panic = 0.80
+	var pill_ok: bool = GameState.use_pill()
 	var old_money: int = GameState.money
 	var bounty: int = int(GameState.current_target.get("bounty", 1500))
 	GameState.money += bounty
 	GameState.targets_killed += 1
 	_enter_screen(GameState.Screen.SUCCESS)
 	_on_next_target_clicked()
-	if GameState.money > old_money and GameState.screen == GameState.Screen.WANTED:
+	if pill_ok and GameState.pills == 0 and GameState.panic < 0.30 and GameState.money > old_money and GameState.screen == GameState.Screen.WANTED:
 		passed += 1
 
 	print("SELFTEST: %d/%d PASS" % [passed, total])

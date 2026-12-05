@@ -7,6 +7,7 @@ enum FailReason { NONE, NO_AMMO, TIME_UP, HEART_ATTACK }
 
 const ROUND_DURATION: float = 300.0
 const MAX_AMMO: int = 5
+const MAX_PILLS: int = 1
 
 const TRAIT_ORDER: Array[String] = [
 	"tremor",
@@ -20,7 +21,7 @@ const TRAIT_ORDER: Array[String] = [
 
 const TRAIT_DEFS: Dictionary = {
 	"tremor": {
-		"title": "Тремор / ДЦП",
+		"title": "Тремор рук",
 		"desc": "Резкие неровные рывки прицела, усиливаются от паники.",
 	},
 	"dry_eyes": {
@@ -29,7 +30,7 @@ const TRAIT_DEFS: Dictionary = {
 	},
 	"conjunctivitis": {
 		"title": "Конъюнктивит",
-		"desc": "Половину линзы затягивает мутной пеленой — моргай на [E].",
+		"desc": "Глаза краснеют и мутнеют — моргай на [E].",
 	},
 	"smoker": {
 		"title": "Курильщик",
@@ -60,12 +61,12 @@ const LAST_NAMES: Array[String] = [
 ]
 
 const COAT_OPTIONS: Array[Dictionary] = [
-	{"name": "малиновый пиджак", "color": Color(0.76, 0.16, 0.28)},
-	{"name": "лимонный костюм", "color": Color(0.88, 0.78, 0.18)},
-	{"name": "бирюзовый фрак", "color": Color(0.14, 0.65, 0.68)},
-	{"name": "фиолетовый бархат", "color": Color(0.52, 0.22, 0.68)},
-	{"name": "оранжевый камзол", "color": Color(0.90, 0.45, 0.14)},
-	{"name": "изумрудный смокинг", "color": Color(0.16, 0.56, 0.30)},
+	{"name": "красный пиджак", "color": Color(0.84, 0.14, 0.20)},
+	{"name": "лимонный костюм", "color": Color(0.95, 0.86, 0.12)},
+	{"name": "синий фрак", "color": Color(0.14, 0.36, 0.88)},
+	{"name": "изумрудный смокинг", "color": Color(0.12, 0.66, 0.30)},
+	{"name": "фиолетовый бархат", "color": Color(0.58, 0.18, 0.78)},
+	{"name": "белый костюм", "color": Color(0.94, 0.94, 0.96)},
 ]
 
 const HAT_OPTIONS: Array[Dictionary] = [
@@ -91,8 +92,8 @@ const HABIT_OPTIONS: Array[Dictionary] = [
 	{
 		"id": "umbrella",
 		"accessory": "umbrella",
-		"acc_name": "зонтик от шампанского",
-		"text": "Ходит с раскрытым зонтом даже в солнце.",
+		"acc_name": "розовый трость-зонт",
+		"text": "Ходит с раскрытым розовым зонтом даже в солнце.",
 	},
 	{
 		"id": "dances",
@@ -126,6 +127,7 @@ var shots_fired: int = 0
 var civilians_hit: int = 0
 var time_left: float = ROUND_DURATION
 var ammo: int = MAX_AMMO
+var pills: int = MAX_PILLS
 var panic: float = 0.0
 var fail_reason: FailReason = FailReason.NONE
 var last_bounty_won: int = 0
@@ -188,8 +190,17 @@ func reset_campaign() -> void:
 func reset_round() -> void:
 	time_left = ROUND_DURATION
 	ammo = MAX_AMMO
+	pills = MAX_PILLS
 	panic = 0.0
 	fail_reason = FailReason.NONE
+
+
+func use_pill() -> bool:
+	if pills <= 0:
+		return false
+	pills -= 1
+	panic = maxf(0.0, panic - 0.55)
+	return true
 
 
 func generate_next_target() -> void:

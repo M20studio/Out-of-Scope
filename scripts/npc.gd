@@ -279,7 +279,7 @@ func _build_accessory(accessory: String, hair_mat: StandardMaterial3D) -> void:
 		_add_box(_right_arm_pivot, Vector3(0.05, -0.53, 0.0), Vector3(0.05, 0.06, 0.14), trim_mat)
 	elif accessory == "umbrella":
 		var pole_mat: StandardMaterial3D = _make_mat(Color(0.22, 0.16, 0.12), 0.50, 0.2)
-		var canopy_mat: StandardMaterial3D = _make_mat(Color(0.92, 0.22, 0.36), 0.55, 0.0)
+		var canopy_mat: StandardMaterial3D = _make_mat(Color(0.95, 0.30, 0.58), 0.55, 0.0)
 		var tip_mat: StandardMaterial3D = _make_mat(Color(0.96, 0.84, 0.30), 0.30, 0.7)
 		_umbrella_pivot = Node3D.new()
 		_umbrella_pivot.position = Vector3(0.0, -0.52, 0.06)

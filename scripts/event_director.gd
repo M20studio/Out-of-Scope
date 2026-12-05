@@ -37,6 +37,7 @@ var _dry_eyes_due: bool = false
 
 var _insect_pos: Vector2 = Vector2(640.0, 360.0)
 var _insect_anchor: Vector2 = Vector2(640.0, 360.0)
+var _insect_norm: Vector2 = Vector2.ZERO
 var _phone_shake: Vector2 = Vector2.ZERO
 
 var _caller_full: String = ""
@@ -49,6 +50,7 @@ var _char_progress: float = 0.0
 var _gibberish_tick: float = 0.0
 
 var _capillaries: float = 0.0
+var _blood_red: float = 0.0
 var _sweat: float = 0.0
 var _darkness: float = 0.0
 var _eye_blur: float = 0.0
@@ -92,6 +94,7 @@ func reset() -> void:
 	_gibberish_tick = 0.0
 
 	_capillaries = 0.0
+	_blood_red = 0.0
 	_sweat = 0.0
 	_darkness = 0.0
 	_eye_blur = 0.0
@@ -113,6 +116,7 @@ func update_events(delta: float, sniper_rig: Node) -> void:
 	_update_post_effects(delta)
 
 	if _active_id == "":
+		_set_rig_insect_3d(sniper_rig, "", Vector2.ZERO, 0.0)
 		_cooldown -= delta
 		if _cooldown <= 0.0:
 			_dispatch_next_event(sniper_rig)
@@ -169,6 +173,7 @@ func get_hud_state() -> Dictionary:
 		"reply_line": _reply_line,
 		"is_replying": _is_replying,
 		"capillaries": _capillaries,
+		"blood_red": _blood_red,
 		"sweat": _sweat,
 		"darkness": _darkness,
 		"eye_blur": _eye_blur,
@@ -195,8 +200,11 @@ func _update_post_effects(delta: float) -> void:
 
 	if _active_id != "mosquito":
 		_capillaries = lerpf(_capillaries, 0.0, decay)
+		_blood_red = lerpf(_blood_red, 0.0, decay)
 		if _capillaries < 0.005:
 			_capillaries = 0.0
+		if _blood_red < 0.005:
+			_blood_red = 0.0
 
 	if _active_id != "bee":
 		_sweat = lerpf(_sweat, 0.0, decay)
@@ -304,49 +312,69 @@ func _update_active_event(delta: float, sniper_rig: Node) -> void:
 	match _active_id:
 		"fly":
 			var t: float = _event_elapsed
-			_insect_pos = Vector2(
-				vp_size.x * 0.5 + sin(t * 7.2) * vp_size.x * 0.24 + cos(t * 13.5) * 42.0,
-				vp_size.y * 0.48 + sin(t * 11.4 + 0.8) * vp_size.y * 0.19 + cos(t * 17.0) * 26.0
+			_insect_norm = Vector2(
+				sin(t * 7.2) * 0.42 + cos(t * 13.5) * 0.14,
+				sin(t * 11.4 + 0.8) * 0.34 + cos(t * 17.0) * 0.10
 			)
-			_set_rig_extra_tremor(sniper_rig, clampf(_event_elapsed * 0.16, 0.0, 0.9))
+			_insect_pos = vp_size * 0.5 + Vector2(_insect_norm.x * vp_size.x * 0.5, _insect_norm.y * vp_size.y * 0.5)
+			_set_rig_insect_3d(sniper_rig, "fly", _insect_norm, _event_elapsed)
+			_set_rig_extra_tremor(sniper_rig, clampf(_event_elapsed * 0.18, 0.0, 0.95))
+			_add_panic(0.045 * delta)
 			_sfx_repeat_timer -= delta
 			if _sfx_repeat_timer <= 0.0:
 				_play_sfx("fly", -5.0, _rng.randf_range(0.92, 1.12))
 				_sfx_repeat_timer = 0.40
 		"bee":
+			_insect_norm = Vector2(
+				(_insect_anchor.x - vp_size.x * 0.5) / maxf(vp_size.x * 0.5, 1.0) + sin(_event_elapsed * 22.0) * 0.03,
+				(_insect_anchor.y - vp_size.y * 0.5) / maxf(vp_size.y * 0.5, 1.0) + cos(_event_elapsed * 27.0) * 0.03
+			)
 			_insect_pos = _insect_anchor + Vector2(
 				sin(_event_elapsed * 22.0) * 5.0,
 				cos(_event_elapsed * 27.0) * 4.0
 			)
-			_sweat = minf(_sweat + 0.20 * delta, 1.0)
-			_darkness = minf(_darkness + 0.12 * delta, 0.78)
-			_add_panic(0.035 * delta)
+			_set_rig_insect_3d(sniper_rig, "bee", _insect_norm, _event_elapsed)
+			_sweat = minf(_sweat + 0.22 * delta, 1.0)
+			_darkness = minf(_darkness + 0.14 * delta, 0.78)
+			_add_panic(0.075 * delta)
 			_sfx_repeat_timer -= delta
 			if _sfx_repeat_timer <= 0.0:
 				_play_sfx("bee", -4.0, _rng.randf_range(0.95, 1.06))
 				_sfx_repeat_timer = 0.50
 		"mosquito":
+			_insect_norm = Vector2(
+				(_insect_anchor.x - vp_size.x * 0.5) / maxf(vp_size.x * 0.5, 1.0),
+				(_insect_anchor.y - vp_size.y * 0.5) / maxf(vp_size.y * 0.5, 1.0)
+			)
 			_insect_pos = _insect_anchor + Vector2(
 				_rng.randf_range(-2.0, 2.0),
 				_rng.randf_range(-2.0, 2.0)
 			)
-			_capillaries = minf(_capillaries + 0.16 * delta, 1.0)
-			_add_panic(0.028 * delta)
+			_set_rig_insect_3d(sniper_rig, "mosquito", _insect_norm, _event_elapsed)
+			_capillaries = minf(_capillaries + 0.22 * delta, 1.0)
+			_blood_red = minf(_blood_red + 0.22 * delta, 1.0)
+			_add_panic(0.065 * delta)
 			_sfx_repeat_timer -= delta
 			if _sfx_repeat_timer <= 0.0:
 				_play_sfx("mosquito", -4.5, _rng.randf_range(0.95, 1.08))
 				_sfx_repeat_timer = 0.45
 		"call_krusty":
+			_set_rig_insect_3d(sniper_rig, "", Vector2.ZERO, 0.0)
+			if not _is_replying:
+				_add_panic(0.045 * delta)
 			_update_phone_call(delta, sniper_rig)
 		"dry_eyes":
+			_set_rig_insect_3d(sniper_rig, "", Vector2.ZERO, 0.0)
 			if _has_trait("dry_eyes"):
-				_eye_blur = minf(_eye_blur + 0.16 * delta, 1.0)
+				_eye_blur = minf(_eye_blur + 0.20 * delta, 1.0)
 			if _has_trait("conjunctivitis"):
-				_conjunctivitis = minf(_conjunctivitis + 0.16 * delta, 1.0)
+				_conjunctivitis = minf(_conjunctivitis + 0.20 * delta, 1.0)
+			_add_panic(0.045 * delta)
 		"smoke_break":
+			_set_rig_insect_3d(sniper_rig, "", Vector2.ZERO, 0.0)
 			if _event_elapsed > 12.0:
 				_prompt = "[E] СРОЧНО ПЕРЕКУРИТЬ!"
-				_add_panic(0.032 * delta)
+				_add_panic(0.065 * delta)
 				_set_rig_extra_tremor(sniper_rig, clampf((_event_elapsed - 12.0) * 0.10, 0.0, 1.2))
 
 
@@ -387,6 +415,7 @@ func _update_phone_call(delta: float, sniper_rig: Node) -> void:
 func _clear_active_event(sniper_rig: Node) -> void:
 	_set_rig_fly_agitation(sniper_rig, false)
 	_set_rig_extra_tremor(sniper_rig, 0.0)
+	_set_rig_insect_3d(sniper_rig, "", Vector2.ZERO, 0.0)
 	_active_id = ""
 	_prompt = ""
 	_phone_shake = Vector2.ZERO
@@ -429,6 +458,11 @@ func _set_rig_fly_agitation(sniper_rig: Node, active: bool) -> void:
 func _set_rig_extra_tremor(sniper_rig: Node, amount: float) -> void:
 	if sniper_rig != null and "extra_tremor" in sniper_rig:
 		sniper_rig.set("extra_tremor", amount)
+
+
+func _set_rig_insect_3d(sniper_rig: Node, insect_id: String, norm_offset: Vector2, t: float) -> void:
+	if sniper_rig != null and sniper_rig.has_method("set_insect_3d"):
+		sniper_rig.call("set_insect_3d", insect_id, norm_offset, t)
 
 
 func _has_trait(trait_id: String) -> bool:
