@@ -1,0 +1,1407 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://resources/ui_theme.tres" id="1_07xed"]
+[ext_resource type="Texture2D" path="res://assets/capillaries.png" id="2_4c3bh"]
+[ext_resource type="StyleBox" path="res://resources/panel_dark.tres" id="3_48y67"]
+[ext_resource type="Texture2D" path="res://assets/sweat.png" id="3_qf82s"]
+[ext_resource type="SystemFont" path="res://resources/font_bold.tres" id="4_084dp"]
+[ext_resource type="Texture2D" path="res://assets/smoke.png" id="4_y7lfk"]
+[ext_resource type="Script" path="res://scripts/scope_logo_glyph.gd" id="5_y2nlu"]
+[ext_resource type="Texture2D" path="res://assets/phone.png" id="5_yu44y"]
+[ext_resource type="StyleBox" path="res://resources/panel_dossier.tres" id="6_kp442"]
+[ext_resource type="StyleBox" path="res://resources/panel_row.tres" id="7_gltyx"]
+[ext_resource type="SystemFont" path="res://resources/font_body.tres" id="8_mgfyp"]
+[ext_resource type="Environment" path="res://resources/portrait_env.tres" id="9_ptr5m"]
+[ext_resource type="PackedScene" path="res://scenes/npc.tscn" id="10_of3ib"]
+[ext_resource type="Script" path="res://scripts/npc.gd" id="11_7600b"]
+[ext_resource type="Script" path="res://scripts/eye_haze_draw.gd" id="13_e558t"]
+[ext_resource type="Script" path="res://scripts/vignette_draw.gd" id="16_frrke"]
+[ext_resource type="Script" path="res://scripts/scope_draw.gd" id="17_vh1iw"]
+[ext_resource type="StyleBox" path="res://resources/panel_toast.tres" id="19_fgtve"]
+[ext_resource type="StyleBox" path="res://resources/panel_action.tres" id="20_03o4m"]
+[ext_resource type="Script" path="res://scripts/confetti_overlay.gd" id="21_dl6ww"]
+[ext_resource type="Script" path="res://scripts/hud.gd" id="22_hudgd"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_8f8xv"]
+bg_color = Color(0.76, 0.18, 0.14, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_v0qwq"]
+bg_color = Color(0.6232, 0.14760001, 0.1148, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_yawqa"]
+bg_color = Color(0.88, 0.24, 0.19, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_qccye"]
+bg_color = Color(0.88, 0.24, 0.19, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_flipt"]
+bg_color = Color(0.17, 0.19, 0.24, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_uorui"]
+bg_color = Color(0.1394, 0.1558, 0.1968, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_wi3kw"]
+bg_color = Color(0.26, 0.29, 0.36, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ka0sb"]
+bg_color = Color(0.26, 0.29, 0.36, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_7r3ka"]
+bg_color = Color(0.74, 0.2, 0.15, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_snea0"]
+bg_color = Color(0.6068, 0.164, 0.123, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_mvlge"]
+bg_color = Color(0.86, 0.26, 0.2, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_fr0ct"]
+bg_color = Color(0.86, 0.26, 0.2, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bp320"]
+bg_color = Color(0.16, 0.36, 0.54, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_rmale"]
+bg_color = Color(0.1312, 0.29520002, 0.44280002, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ocxo2"]
+bg_color = Color(0.22, 0.46, 0.68, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_x6b1a"]
+bg_color = Color(0.22, 0.46, 0.68, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_fmi02"]
+bg_color = Color(0.17, 0.19, 0.24, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_nhf3q"]
+bg_color = Color(0.1394, 0.1558, 0.1968, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tjt75"]
+bg_color = Color(0.26, 0.29, 0.36, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_lvrsu"]
+bg_color = Color(0.26, 0.29, 0.36, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ydkem"]
+bg_color = Color(0.17, 0.19, 0.24, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_6d1ax"]
+bg_color = Color(0.1394, 0.1558, 0.1968, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_3hv7p"]
+bg_color = Color(0.26, 0.29, 0.36, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_o1o2r"]
+bg_color = Color(0.26, 0.29, 0.36, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_qn0nn"]
+bg_color = Color(0.17, 0.19, 0.24, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tks7v"]
+bg_color = Color(0.1394, 0.1558, 0.1968, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_cjy3n"]
+bg_color = Color(0.26, 0.29, 0.36, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pwa8h"]
+bg_color = Color(0.26, 0.29, 0.36, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_gxo4v"]
+bg_color = Color(0.74, 0.2, 0.15, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_2l8v3"]
+bg_color = Color(0.6068, 0.164, 0.123, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_66st5"]
+bg_color = Color(0.86, 0.26, 0.2, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_1dsb4"]
+bg_color = Color(0.86, 0.26, 0.2, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_q0uyn"]
+bg_color = Color(0.76, 0.18, 0.14, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ep55p"]
+bg_color = Color(0.6232, 0.14760001, 0.1148, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dbhui"]
+bg_color = Color(0.88, 0.24, 0.19, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_4hsw7"]
+bg_color = Color(0.88, 0.24, 0.19, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tj8l3"]
+bg_color = Color(0.16, 0.52, 0.28, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_jhjt4"]
+bg_color = Color(0.1312, 0.42639998, 0.2296, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_d8y5i"]
+bg_color = Color(0.22, 0.62, 0.35, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_5ymiw"]
+bg_color = Color(0.22, 0.62, 0.35, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pca12"]
+bg_color = Color(0.74, 0.2, 0.16, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_yu2oy"]
+bg_color = Color(0.6068, 0.164, 0.1312, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_uud5u"]
+bg_color = Color(0.86, 0.26, 0.2, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tg5fl"]
+bg_color = Color(0.86, 0.26, 0.2, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_3oy6q"]
+bg_color = Color(0.17, 0.19, 0.24, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_57rap"]
+bg_color = Color(0.1394, 0.1558, 0.1968, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_gc6e5"]
+bg_color = Color(0.26, 0.29, 0.36, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_trlvm"]
+bg_color = Color(0.26, 0.29, 0.36, 1)
+
+[node name="Hud" type="CanvasLayer" unique_id=150521368]
+layer = 10
+script = ExtResource("22_hudgd")
+
+[node name="HudRoot" type="Control" parent="." unique_id=365712242]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("1_07xed")
+
+[node name="MenuScreen" type="Control" parent="HudRoot" unique_id=2105437622]
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="LeftCard" type="PanelContainer" parent="HudRoot/MenuScreen" unique_id=2134073466]
+layout_mode = 0
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = 56.0
+offset_top = -170.0
+offset_right = 566.0
+offset_bottom = 170.0
+theme_override_styles/panel = ExtResource("3_48y67")
+
+[node name="MenuMargin" type="MarginContainer" parent="HudRoot/MenuScreen/LeftCard" unique_id=1710053180]
+layout_mode = 2
+theme_override_constants/margin_left = 36
+theme_override_constants/margin_top = 36
+theme_override_constants/margin_right = 36
+theme_override_constants/margin_bottom = 36
+
+[node name="MenuVBox" type="VBoxContainer" parent="HudRoot/MenuScreen/LeftCard/MenuMargin" unique_id=1852357305]
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="LogoRow" type="HBoxContainer" parent="HudRoot/MenuScreen/LeftCard/MenuMargin/MenuVBox" unique_id=1044162546]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="LogoLeft" type="Label" parent="HudRoot/MenuScreen/LeftCard/MenuMargin/MenuVBox/LogoRow" unique_id=731748912]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("4_084dp")
+theme_override_font_sizes/font_size = 48
+theme_override_colors/font_color = Color(0.96, 0.97, 0.98, 1)
+text = "OUT OF SC"
+
+[node name="ScopeLogoGlyph" type="Control" parent="HudRoot/MenuScreen/LeftCard/MenuMargin/MenuVBox/LogoRow" unique_id=330186618]
+custom_minimum_size = Vector2(46, 56)
+layout_mode = 2
+script = ExtResource("5_y2nlu")
+
+[node name="LogoRight" type="Label" parent="HudRoot/MenuScreen/LeftCard/MenuMargin/MenuVBox/LogoRow" unique_id=1158659098]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("4_084dp")
+theme_override_font_sizes/font_size = 48
+theme_override_colors/font_color = Color(0.96, 0.97, 0.98, 1)
+text = "PE"
+
+[node name="PlayButton" type="Button" parent="HudRoot/MenuScreen/LeftCard/MenuMargin/MenuVBox" unique_id=354110507]
+custom_minimum_size = Vector2(0, 64)
+layout_mode = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_8f8xv")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_v0qwq")
+theme_override_styles/hover = SubResource("StyleBoxFlat_yawqa")
+theme_override_styles/focus = SubResource("StyleBoxFlat_qccye")
+theme_override_fonts/font = ExtResource("4_084dp")
+theme_override_font_sizes/font_size = 24
+text = "ИГРАТЬ"
+
+[node name="QuitButton" type="Button" parent="HudRoot/MenuScreen/LeftCard/MenuMargin/MenuVBox" unique_id=376966163]
+custom_minimum_size = Vector2(0, 54)
+layout_mode = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_flipt")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_uorui")
+theme_override_styles/hover = SubResource("StyleBoxFlat_wi3kw")
+theme_override_styles/focus = SubResource("StyleBoxFlat_ka0sb")
+theme_override_fonts/font = ExtResource("4_084dp")
+theme_override_font_sizes/font_size = 22
+text = "ВЫХОД"
+
+[node name="ModeSelectScreen" type="Control" parent="HudRoot" unique_id=1835901048]
+visible = false
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="DimBg" type="ColorRect" parent="HudRoot/ModeSelectScreen" unique_id=346622911]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.05, 0.06, 0.08, 0.9)
+
+[node name="CenterBox" type="CenterContainer" parent="HudRoot/ModeSelectScreen" unique_id=563794430]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Card" type="PanelContainer" parent="HudRoot/ModeSelectScreen/CenterBox" unique_id=403686218]
+custom_minimum_size = Vector2(680, 310)
+layout_mode = 2
+theme_override_styles/panel = ExtResource("6_kp442")
+
+[node name="Margin" type="MarginContainer" parent="HudRoot/ModeSelectScreen/CenterBox/Card" unique_id=159155129]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 36
+theme_override_constants/margin_top = 32
+theme_override_constants/margin_right = 36
+theme_override_constants/margin_bottom = 32
+
+[node name="VBox" type="VBoxContainer" parent="HudRoot/ModeSelectScreen/CenterBox/Card/Margin" unique_id=579423606]
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="Title" type="Label" parent="HudRoot/ModeSelectScreen/CenterBox/Card/Margin/VBox" unique_id=396776252]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("4_084dp")
+theme_override_font_sizes/font_size = 36
+theme_override_colors/font_color = Color(0.96, 0.97, 0.98, 1)
+text = "ВЫБОР РЕЖИМА"
+horizontal_alignment = 1
+
+[node name="HBox" type="HBoxContainer" parent="HudRoot/ModeSelectScreen/CenterBox/Card/Margin/VBox" unique_id=1188205480]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="RandomButton" type="Button" parent="HudRoot/ModeSelectScreen/CenterBox/Card/Margin/VBox/HBox" unique_id=425508046]
+custom_minimum_size = Vector2(0, 92)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/normal = SubResource("StyleBoxFlat_7r3ka")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_snea0")
+theme_override_styles/hover = SubResource("StyleBoxFlat_mvlge")
+theme_override_styles/focus = SubResource("StyleBoxFlat_fr0ct")
+theme_override_fonts/font = ExtResource("4_084dp")
+theme_override_font_sizes/font_size = 24
+text = "РАНДОМ"
+
+[node name="SandboxButton" type="Button" parent="HudRoot/ModeSelectScreen/CenterBox/Card/Margin/VBox/HBox" unique_id=1684023938]
+custom_minimum_size = Vector2(0, 92)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/normal = SubResource("StyleBoxFlat_bp320")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_rmale")
+theme_override_styles/hover = SubResource("StyleBoxFlat_ocxo2")
+theme_override_styles/focus = SubResource("StyleBoxFlat_x6b1a")
+theme_override_fonts/font = ExtResource("4_084dp")
+theme_override_font_sizes/font_size = 24
+text = "ПЕСОЧНИЦА"
+
+[node name="BackButton" type="Button" parent="HudRoot/ModeSelectScreen/CenterBox/Card/Margin/VBox" unique_id=852255603]
+custom_minimum_size = Vector2(0, 50)
+layout_mode = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_fmi02")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_nhf3q")
+theme_override_styles/hover = SubResource("StyleBoxFlat_tjt75")
+theme_override_styles/focus = SubResource("StyleBoxFlat_lvrsu")
+theme_override_fonts/font = ExtResource("4_084dp")
+theme_override_font_sizes/font_size = 22
+text = "НАЗАД"
+
+[node name="SandboxScreen" type="Control" parent="HudRoot" unique_id=103705174]
+visible = false
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="DimBg" type="ColorRect" parent="HudRoot/SandboxScreen" unique_id=314236473]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.05, 0.06, 0.08, 0.9)
+
+[node name="CenterBox" type="CenterContainer" parent="HudRoot/SandboxScreen" unique_id=453291984]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Card" type="PanelContainer" parent="HudRoot/SandboxScreen/CenterBox" unique_id=1524049028]
+custom_minimum_size = Vector2(840, 580)
+layout_mode = 2
+theme_override_styles/panel = ExtResource("6_kp442")
+
+[node name="Margin" type="MarginContainer" parent="HudRoot/SandboxScreen/CenterBox/Card" unique_id=1215008708]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 32
+theme_override_constants/margin_top = 26
+theme_override_constants/margin_right = 32
+theme_override_constants/margin_bottom = 26
+
+[node name="VBox" type="VBoxContainer" parent="HudRoot/SandboxScreen/CenterBox/Card/Margin" unique_id=793324105]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="HudRoot/SandboxScreen/CenterBox/Card/Margin/VBox" unique_id=1376258754]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("4_084dp")
+theme_override_font_sizes/font_size = 28
+theme_override_colors/font_color = Color(0.96, 0.97, 0.98, 1)
+text = "ПЕСОЧНИЦА: МЕДКАРТА СНАЙПЕРА"
+horizontal_alignment = 1
+
+[node name="TraitList" type="VBoxContainer" parent="HudRoot/SandboxScreen/CenterBox/Card/Margin/VBox" unique_id=1350090963]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="TraitRow_tremor" type="PanelContainer" parent="HudRoot/SandboxScreen/CenterBox/Card/Margin/VBox/TraitList" unique_id=1457908662]
+layout_mode = 2
+theme_override_styles/panel = ExtResource("7_gltyx")
+
+[node name="Margin" type="MarginContainer" parent="HudRoot/SandboxScreen/CenterBox/Card/Margin/VBox/TraitList/TraitRow_tremor" unique_id=317826970]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 8
+
+[node name="Row" type="HBoxContainer" parent="HudRoot/SandboxScreen/CenterBox/Card/Margin/VBox/TraitList/TraitRow_tremor/Margin" unique_id=1796283545]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="CheckBox" type="CheckBox" parent="HudRoot/SandboxScreen/CenterBox/Card/Margin/VBox/TraitList/TraitRow_tremor/Margin/Row" unique_id=1274227059]
+custom_minimum_size = Vector2(240, 0)
+layout_mode = 2
+theme_override_fonts/font = ExtResource("4_084dp")
+theme_override_font_sizes/font_size = 18
+text = "Тремор рук"
+
+[node name="Desc" type="Label" parent="HudRoot/SandboxScreen/CenterBox/Card/Margin/VBox/TraitList/TraitRow_tremor/Margin/Row" unique_id=1383010470]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_fonts/font = ExtResource("8_mgfyp")
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.8, 0.84, 0.88, 1)
+text = "Резкие неровные рывки прицела, усиливаются от паники."
+autowrap_mode = 3
+
+[node name="TraitRow_dry_eyes" type="PanelContainer" parent="HudRoot/SandboxScreen/CenterBox/Card/Margin/VBox/TraitList" unique_id=1715484827]
+layout_mode = 2
+theme_override_styles/panel = ExtResource("7_gltyx")
+
+[node name="Margin" type="MarginContainer" parent="HudRoot/SandboxScreen/CenterBox/Card/Margin/VBox/TraitList/TraitRow_dry_eyes" unique_id=1970668109]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 8
+
+[node name="Row" type="HBoxContainer" parent="HudRoot/SandboxScreen/CenterBox/Card/Margin/VBox/TraitList/TraitRow_dry_eyes/Margin" unique_id=221328116]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="CheckBox" type="CheckBox" parent="HudRoot/SandboxScreen/CenterBox/Card/Margin/VBox/TraitList/TraitRow_dry_eyes/Margin/Row" unique_id=1330696791]
+custom_minimum_size = Vector2(240, 0)
+layout_mode = 2
+theme_override_fonts/font = ExtResource("4_084dp")
+theme_override_font_sizes/font_size = 18
+text = "Сухие глаза"
+
+[node name="Desc" type="Label" parent="HudRoot/SandboxScreen/CenterBox/Card/Margin/VBox/TraitList/TraitRow_dry_eyes/Margin/Row" unique_id=455117487]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_fonts/font = ExtResource("8_mgfyp")
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.8, 0.84, 0.88, 1)
+text = "Экран периодически мутнеет — нужно моргать."
+autowrap_mode = 3
+
+[node name="TraitRow_conjunctivitis" type="PanelContainer" parent="HudRoot/SandboxScreen/CenterBox/Card/Margin/VBox/TraitList" unique_id=1077715474]
+layout_mode = 2
+theme_override_styles/panel = ExtResource("7_gltyx")
+
+[node name="Margin" type="MarginContainer" parent="HudRoot/SandboxScreen/CenterBox/Card/Margin/VBox/TraitList/TraitRow_conjunctivitis" unique_id=858205166]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 8
+
+[node name="Row" type="HBoxContainer" parent="HudRoot/SandboxScreen/CenterBox/Card/Margin/VBox/TraitList/TraitRow_conjunctivitis/Margin" unique_id=64175167]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="CheckBox" type="CheckBox" parent="HudRoot/SandboxScreen/CenterBox/Card/Margin/VBox/TraitList/TraitRow_conjunctivitis/Margin/Row" unique_id=1494237328]
+custom_minimum_size = Vector2(240, 0)
+layout_mode = 2
+theme_override_fonts/font = ExtResource("4_084dp")
+theme_override_font_sizes/font_size = 18
+text = "Конъюнктивит"
+
+[node name="Desc" type="Label" parent="HudRoot/SandboxScreen/CenterBox/Card/Margin/VBox/TraitList/TraitRow_conjunctivitis/Margin/Row" unique_id=2110029410]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_fonts/font = ExtResource("8_mgfyp")
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.8, 0.84, 0.88, 1)
+text = "Глаза краснеют и мутнеют — нужно моргать."
+autowrap_mode = 3
+
+[node name="TraitRow_smoker" type="PanelContainer" parent="HudRoot/SandboxScreen/CenterBox/Card/Margin/VBox/TraitList" unique_id=1925541632]
+layout_mode = 2
+theme_override_styles/panel = ExtResource("7_gltyx")
+
+[node name="Margin" type="MarginContainer" parent="HudRoot/SandboxScreen/CenterBox/Card/Margin/VBox/TraitList/TraitRow_smoker" unique_id=516655197]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 8
+
+[node name="Row" type="HBoxContainer" parent="HudRoot/SandboxScreen/CenterBox/Card/Margin/VBox/TraitList/TraitRow_smoker/Margin" unique_id=207687323]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="CheckBox" type="CheckBox" parent="HudRoot/SandboxScreen/CenterBox/Card/Margin/VBox/TraitList/TraitRow_smoker/Margin/Row" unique_id=1634271344]
+custom_minimum_size = Vector2(240, 0)
+layout_mode = 2
+theme_override_fonts/font = ExtResource("4_084dp")
+theme_override_font_sizes/font_size = 18
+text = "Курильщик"
+
+[node name="Desc" type="Label" parent="HudRoot/SandboxScreen/CenterBox/Card/Margin/VBox/TraitList/TraitRow_smoker/Margin/Row" unique_id=1001143093]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_fonts/font = ExtResource("8_mgfyp")
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.8, 0.84, 0.88, 1)
+text = "Каждые 2 минуты требует перекур (дым vs паника)."
+autowrap_mode = 3
+
+[node name="TraitRow_coffee" type="PanelContainer" parent="HudRoot/SandboxScreen/CenterBox/Card/Margin/VBox/TraitList" unique_id=1446250175]
+layout_mode = 2
+theme_override_styles/panel = ExtResource("7_gltyx")
+
+[node name="Margin" type="MarginContainer" parent="HudRoot/SandboxScreen/CenterBox/Card/Margin/VBox/TraitList/TraitRow_coffee" unique_id=493315235]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 8
+
+[node name="Row" type="HBoxContainer" parent="HudRoot/SandboxScreen/CenterBox/Card/Margin/VBox/TraitList/TraitRow_coffee/Margin" unique_id=1991548250]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="CheckBox" type="CheckBox" parent="HudRoot/SandboxScreen/CenterBox/Card/Margin/VBox/TraitList/TraitRow_coffee/Margin/Row" unique_id=1958755243]
+custom_minimum_size = Vector2(240, 0)
+layout_mode = 2
+theme_override_fonts/font = ExtResource("4_084dp")
+theme_override_font_sizes/font_size = 18
+text = "Кофеман"
+
+[node name="Desc" type="Label" parent="HudRoot/SandboxScreen/CenterBox/Card/Margin/VBox/TraitList/TraitRow_coffee/Margin/Row" unique_id=1292707083]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_fonts/font = ExtResource("8_mgfyp")
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.8, 0.84, 0.88, 1)
+text = "Ускоренная мелкая тряска прицела с самого старта."
+autowrap_mode = 3
+
+[node name="TraitRow_hypochondriac" type="PanelContainer" parent="HudRoot/SandboxScreen/CenterBox/Card/Margin/VBox/TraitList" unique_id=1766787052]
+layout_mode = 2
+theme_override_styles/panel = ExtResource("7_gltyx")
+
+[node name="Margin" type="MarginContainer" parent="HudRoot/SandboxScreen/CenterBox/Card/Margin/VBox/TraitList/TraitRow_hypochondriac" unique_id=150039968]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 8
+
+[node name="Row" type="HBoxContainer" parent="HudRoot/SandboxScreen/CenterBox/Card/Margin/VBox/TraitList/TraitRow_hypochondriac/Margin" unique_id=1045838715]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="CheckBox" type="CheckBox" parent="HudRoot/SandboxScreen/CenterBox/Card/Margin/VBox/TraitList/TraitRow_hypochondriac/Margin/Row" unique_id=204896503]
+custom_minimum_size = Vector2(240, 0)
+layout_mode = 2
+theme_override_fonts/font = ExtResource("4_084dp")
+theme_override_font_sizes/font_size = 18
+text = "Ипохондрик"
+
+[node name="Desc" type="Label" parent="HudRoot/SandboxScreen/CenterBox/Card/Margin/VBox/TraitList/TraitRow_hypochondriac/Margin/Row" unique_id=2042239285]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_fonts/font = ExtResource("8_mgfyp")
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.8, 0.84, 0.88, 1)
+text = "Паника и пульс растут в 1.7 раза быстрее — близко к инфаркту."
+autowrap_mode = 3
+
+[node name="TraitRow_sweet_blood" type="PanelContainer" parent="HudRoot/SandboxScreen/CenterBox/Card/Margin/VBox/TraitList" unique_id=758509683]
+layout_mode = 2
+theme_override_styles/panel = ExtResource("7_gltyx")
+
+[node name="Margin" type="MarginContainer" parent="HudRoot/SandboxScreen/CenterBox/Card/Margin/VBox/TraitList/TraitRow_sweet_blood" unique_id=470353463]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 8
+
+[node name="Row" type="HBoxContainer" parent="HudRoot/SandboxScreen/CenterBox/Card/Margin/VBox/TraitList/TraitRow_sweet_blood/Margin" unique_id=718147211]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="CheckBox" type="CheckBox" parent="HudRoot/SandboxScreen/CenterBox/Card/Margin/VBox/TraitList/TraitRow_sweet_blood/Margin/Row" unique_id=1472655587]
+custom_minimum_size = Vector2(240, 0)
+layout_mode = 2
+theme_override_fonts/font = ExtResource("4_084dp")
+theme_override_font_sizes/font_size = 18
+text = "Сладкая кровь"
+
+[node name="Desc" type="Label" parent="HudRoot/SandboxScreen/CenterBox/Card/Margin/VBox/TraitList/TraitRow_sweet_blood/Margin/Row" unique_id=2130674954]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_fonts/font = ExtResource("8_mgfyp")
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.8, 0.84, 0.88, 1)
+text = "Мухи, пчёлы и комары прилетают вдвое чаще."
+autowrap_mode = 3
+
+[node name="BtnRow" type="HBoxContainer" parent="HudRoot/SandboxScreen/CenterBox/Card/Margin/VBox" unique_id=76092446]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="BackButton" type="Button" parent="HudRoot/SandboxScreen/CenterBox/Card/Margin/VBox/BtnRow" unique_id=94487555]
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/normal = SubResource("StyleBoxFlat_ydkem")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_6d1ax")
+theme_override_styles/hover = SubResource("StyleBoxFlat_3hv7p")
+theme_override_styles/focus = SubResource("StyleBoxFlat_o1o2r")
+theme_override_fonts/font = ExtResource("4_084dp")
+theme_override_font_sizes/font_size = 20
+text = "НАЗАД"
+
+[node name="RollButton" type="Button" parent="HudRoot/SandboxScreen/CenterBox/Card/Margin/VBox/BtnRow" unique_id=1803549573]
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/normal = SubResource("StyleBoxFlat_qn0nn")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_tks7v")
+theme_override_styles/hover = SubResource("StyleBoxFlat_cjy3n")
+theme_override_styles/focus = SubResource("StyleBoxFlat_pwa8h")
+theme_override_fonts/font = ExtResource("4_084dp")
+theme_override_font_sizes/font_size = 20
+text = "СЛУЧАЙНЫЕ ЧЕРТЫ"
+
+[node name="NextButton" type="Button" parent="HudRoot/SandboxScreen/CenterBox/Card/Margin/VBox/BtnRow" unique_id=1082235814]
+custom_minimum_size = Vector2(260, 52)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/normal = SubResource("StyleBoxFlat_gxo4v")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_2l8v3")
+theme_override_styles/hover = SubResource("StyleBoxFlat_66st5")
+theme_override_styles/focus = SubResource("StyleBoxFlat_1dsb4")
+theme_override_fonts/font = ExtResource("4_084dp")
+theme_override_font_sizes/font_size = 22
+text = "К ДОСЬЕ ЦЕЛИ"
+
+[node name="WantedScreen" type="Control" parent="HudRoot" unique_id=1446981366]
+visible = false
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="DimBg" type="ColorRect" parent="HudRoot/WantedScreen" unique_id=1539365975]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.06, 0.07, 0.09, 0.94)
+
+[node name="CenterBox" type="CenterContainer" parent="HudRoot/WantedScreen" unique_id=1530373948]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="DossierCard" type="PanelContainer" parent="HudRoot/WantedScreen/CenterBox" unique_id=1124456463]
+custom_minimum_size = Vector2(960, 590)
+layout_mode = 2
+theme_override_styles/panel = ExtResource("6_kp442")
+
+[node name="Margin" type="MarginContainer" parent="HudRoot/WantedScreen/CenterBox/DossierCard" unique_id=49991189]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 32
+theme_override_constants/margin_top = 28
+theme_override_constants/margin_right = 32
+theme_override_constants/margin_bottom = 28
+
+[node name="MainHBox" type="HBoxContainer" parent="HudRoot/WantedScreen/CenterBox/DossierCard/Margin" unique_id=1821715583]
+layout_mode = 2
+theme_override_constants/separation = 28
+
+[node name="LeftCol" type="VBoxContainer" parent="HudRoot/WantedScreen/CenterBox/DossierCard/Margin/MainHBox" unique_id=1598833236]
+custom_minimum_size = Vector2(400, 0)
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Header" type="Label" parent="HudRoot/WantedScreen/CenterBox/DossierCard/Margin/MainHBox/LeftCol" unique_id=391121419]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("4_084dp")
+theme_override_font_sizes/font_size = 24
+theme_override_colors/font_color = Color(0.88, 0.28, 0.24, 1)
+text = "ДОСЬЕ НА ЦЕЛЬ"
+
+[node name="PortraitFrame" type="PanelContainer" parent="HudRoot/WantedScreen/CenterBox/DossierCard/Margin/MainHBox/LeftCol" unique_id=235363651]
+custom_minimum_size = Vector2(260, 280)
+layout_mode = 2
+size_flags_horizontal = 0
+theme_override_styles/panel = ExtResource("7_gltyx")
+
+[node name="SubViewportContainer" type="SubViewportContainer" parent="HudRoot/WantedScreen/CenterBox/DossierCard/Margin/MainHBox/LeftCol/PortraitFrame" unique_id=809281060]
+custom_minimum_size = Vector2(256, 276)
+layout_mode = 2
+stretch = true
+
+[node name="PortraitViewport" type="SubViewport" parent="HudRoot/WantedScreen/CenterBox/DossierCard/Margin/MainHBox/LeftCol/PortraitFrame/SubViewportContainer" unique_id=182228709]
+own_world_3d = true
+size = Vector2i(256, 276)
+render_target_update_mode = 4
+
+[node name="Env" type="WorldEnvironment" parent="HudRoot/WantedScreen/CenterBox/DossierCard/Margin/MainHBox/LeftCol/PortraitFrame/SubViewportContainer/PortraitViewport" unique_id=16678633]
+environment = ExtResource("9_ptr5m")
+
+[node name="Light" type="DirectionalLight3D" parent="HudRoot/WantedScreen/CenterBox/DossierCard/Margin/MainHBox/LeftCol/PortraitFrame/SubViewportContainer/PortraitViewport" unique_id=1295768295]
+transform = Transform3D(0.88294756, -0.26927784, 0.3845686, 0, 0.81915206, 0.57357645, -0.46947157, -0.50643796, 0.72326833, 0, 0, 0)
+light_energy = 1.35
+
+[node name="Cam" type="Camera3D" parent="HudRoot/WantedScreen/CenterBox/DossierCard/Margin/MainHBox/LeftCol/PortraitFrame/SubViewportContainer/PortraitViewport" unique_id=6991541]
+transform = Transform3D(1, 0, 0, 0, 0.9975641, 0.06975647, 0, -0.06975647, 0.9975641, 0, 1.56, 2.25)
+fov = 34.0
+
+[node name="NpcHolder" type="Node3D" parent="HudRoot/WantedScreen/CenterBox/DossierCard/Margin/MainHBox/LeftCol/PortraitFrame/SubViewportContainer/PortraitViewport" unique_id=325660461]
+
+[node name="NpcModel" type="Node3D" parent="HudRoot/WantedScreen/CenterBox/DossierCard/Margin/MainHBox/LeftCol/PortraitFrame/SubViewportContainer/PortraitViewport/NpcHolder" unique_id=547511239 instance=ExtResource("10_of3ib")]
+script = ExtResource("11_7600b")
+
+[node name="TargetName" type="Label" parent="HudRoot/WantedScreen/CenterBox/DossierCard/Margin/MainHBox/LeftCol" unique_id=96309773]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("4_084dp")
+theme_override_font_sizes/font_size = 28
+theme_override_colors/font_color = Color(0.96, 0.97, 0.98, 1)
+text = "Барон Пельмень"
+
+[node name="TargetBounty" type="Label" parent="HudRoot/WantedScreen/CenterBox/DossierCard/Margin/MainHBox/LeftCol" unique_id=306245804]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("4_084dp")
+theme_override_font_sizes/font_size = 24
+theme_override_colors/font_color = Color(0.42, 0.9, 0.48, 1)
+text = "НАГРАДА: $2500"
+
+[node name="TargetDetails" type="Label" parent="HudRoot/WantedScreen/CenterBox/DossierCard/Margin/MainHBox/LeftCol" unique_id=872371773]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("8_mgfyp")
+theme_override_font_sizes/font_size = 17
+theme_override_colors/font_color = Color(0.84, 0.87, 0.91, 1)
+autowrap_mode = 3
+
+[node name="Sep" type="ColorRect" parent="HudRoot/WantedScreen/CenterBox/DossierCard/Margin/MainHBox" unique_id=1205553891]
+custom_minimum_size = Vector2(2, 0)
+layout_mode = 2
+color = Color(0.24, 0.27, 0.32, 1)
+
+[node name="RightCol" type="VBoxContainer" parent="HudRoot/WantedScreen/CenterBox/DossierCard/Margin/MainHBox" unique_id=1411470732]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 16
+
+[node name="Header" type="Label" parent="HudRoot/WantedScreen/CenterBox/DossierCard/Margin/MainHBox/RightCol" unique_id=111536510]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("4_084dp")
+theme_override_font_sizes/font_size = 24
+theme_override_colors/font_color = Color(0.95, 0.96, 0.98, 1)
+text = "ОСОБЕННОСТИ СНАЙПЕРА"
+
+[node name="TraitsLabel" type="Label" parent="HudRoot/WantedScreen/CenterBox/DossierCard/Margin/MainHBox/RightCol" unique_id=623834685]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_fonts/font = ExtResource("8_mgfyp")
+theme_override_font_sizes/font_size = 17
+theme_override_colors/font_color = Color(0.84, 0.87, 0.92, 1)
+autowrap_mode = 3
+
+[node name="StartHuntButton" type="Button" parent="HudRoot/WantedScreen/CenterBox/DossierCard/Margin/MainHBox/RightCol" unique_id=205626218]
+custom_minimum_size = Vector2(0, 64)
+layout_mode = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_q0uyn")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_ep55p")
+theme_override_styles/hover = SubResource("StyleBoxFlat_dbhui")
+theme_override_styles/focus = SubResource("StyleBoxFlat_4hsw7")
+theme_override_fonts/font = ExtResource("4_084dp")
+theme_override_font_sizes/font_size = 24
+text = "НАЧАТЬ ОХОТУ"
+
+[node name="PlayingScreen" type="Control" parent="HudRoot" unique_id=1457857690]
+visible = false
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="SmokeA" type="TextureRect" parent="HudRoot/PlayingScreen" unique_id=308121981]
+modulate = Color(1, 1, 1, 0)
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = ExtResource("4_y7lfk")
+expand_mode = 1
+
+[node name="SmokeB" type="TextureRect" parent="HudRoot/PlayingScreen" unique_id=2083064372]
+modulate = Color(0.92, 0.94, 0.96, 0)
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = ExtResource("4_y7lfk")
+expand_mode = 1
+
+[node name="EyeHaze" type="Control" parent="HudRoot/PlayingScreen" unique_id=12175153]
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("13_e558t")
+
+[node name="Capillaries" type="TextureRect" parent="HudRoot/PlayingScreen" unique_id=2026312739]
+modulate = Color(1, 1, 1, 0)
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = ExtResource("2_4c3bh")
+expand_mode = 1
+
+[node name="Sweat" type="TextureRect" parent="HudRoot/PlayingScreen" unique_id=1543070097]
+modulate = Color(1, 1, 1, 0)
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = ExtResource("3_qf82s")
+expand_mode = 1
+
+[node name="Vignette" type="Control" parent="HudRoot/PlayingScreen" unique_id=214073567]
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("16_frrke")
+
+[node name="ScopeOverlay" type="Control" parent="HudRoot/PlayingScreen" unique_id=229312235]
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("17_vh1iw")
+
+[node name="BlinkRect" type="ColorRect" parent="HudRoot/PlayingScreen" unique_id=179087123]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0, 0, 0, 0)
+
+[node name="PhonePanel" type="PanelContainer" parent="HudRoot/PlayingScreen" unique_id=2100867388]
+visible = false
+layout_mode = 0
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -410.0
+offset_top = -158.0
+offset_right = -18.0
+offset_bottom = -18.0
+mouse_filter = 2
+theme_override_styles/panel = ExtResource("3_48y67")
+
+[node name="Margin" type="MarginContainer" parent="HudRoot/PlayingScreen/PhonePanel" unique_id=635375322]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 12
+
+[node name="HBox" type="HBoxContainer" parent="HudRoot/PlayingScreen/PhonePanel/Margin" unique_id=1631138463]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="PhoneIcon" type="TextureRect" parent="HudRoot/PlayingScreen/PhonePanel/Margin/HBox" unique_id=706675300]
+custom_minimum_size = Vector2(64, 90)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("5_yu44y")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="VBox" type="VBoxContainer" parent="HudRoot/PlayingScreen/PhonePanel/Margin/HBox" unique_id=1639013615]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="CallerLabel" type="Label" parent="HudRoot/PlayingScreen/PhonePanel/Margin/HBox/VBox" unique_id=1915906718]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("4_084dp")
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.45, 0.95, 0.62, 1)
+text = "ВХОДЯЩИЙ ЗВОНОК"
+
+[node name="DialogueLabel" type="Label" parent="HudRoot/PlayingScreen/PhonePanel/Margin/HBox/VBox" unique_id=624815971]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("8_mgfyp")
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.96, 0.97, 0.98, 1)
+autowrap_mode = 3
+
+[node name="TopBar" type="HBoxContainer" parent="HudRoot/PlayingScreen" unique_id=1923122696]
+layout_mode = 0
+anchor_right = 1.0
+offset_left = 18.0
+offset_top = 10.0
+offset_right = -18.0
+offset_bottom = 86.0
+mouse_filter = 2
+theme_override_constants/separation = 14
+
+[node name="LeftPanel" type="PanelContainer" parent="HudRoot/PlayingScreen/TopBar" unique_id=753834998]
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = ExtResource("3_48y67")
+
+[node name="Margin" type="MarginContainer" parent="HudRoot/PlayingScreen/TopBar/LeftPanel" unique_id=327364887]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 10
+
+[node name="HBox" type="HBoxContainer" parent="HudRoot/PlayingScreen/TopBar/LeftPanel/Margin" unique_id=406681427]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 16
+
+[node name="TimerLabel" type="Label" parent="HudRoot/PlayingScreen/TopBar/LeftPanel/Margin/HBox" unique_id=774662430]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("4_084dp")
+theme_override_font_sizes/font_size = 26
+theme_override_colors/font_color = Color(0.96, 0.96, 0.96, 1)
+text = "05:00"
+
+[node name="MoneyLabel" type="Label" parent="HudRoot/PlayingScreen/TopBar/LeftPanel/Margin/HBox" unique_id=1233344753]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("4_084dp")
+theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(0.42, 0.92, 0.48, 1)
+text = "$0"
+
+[node name="TargetsLabel" type="Label" parent="HudRoot/PlayingScreen/TopBar/LeftPanel/Margin/HBox" unique_id=1770431853]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("8_mgfyp")
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.86, 0.88, 0.92, 1)
+text = "Цели: 0"
+
+[node name="PillLabel" type="Label" parent="HudRoot/PlayingScreen/TopBar/LeftPanel/Margin/HBox" unique_id=2079013865]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("4_084dp")
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.55, 0.88, 1, 1)
+text = "[Q] Таблетка: 1"
+
+[node name="AmmoWrap" type="CenterContainer" parent="HudRoot/PlayingScreen/TopBar" unique_id=584144464]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="AmmoPanel" type="PanelContainer" parent="HudRoot/PlayingScreen/TopBar/AmmoWrap" unique_id=1158347464]
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = ExtResource("3_48y67")
+
+[node name="Margin" type="MarginContainer" parent="HudRoot/PlayingScreen/TopBar/AmmoWrap/AmmoPanel" unique_id=1241769203]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 10
+
+[node name="AmmoHBox" type="HBoxContainer" parent="HudRoot/PlayingScreen/TopBar/AmmoWrap/AmmoPanel/Margin" unique_id=1673157037]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="Bullet_0" type="VBoxContainer" parent="HudRoot/PlayingScreen/TopBar/AmmoWrap/AmmoPanel/Margin/AmmoHBox" unique_id=804557946]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 1
+
+[node name="Tip" type="ColorRect" parent="HudRoot/PlayingScreen/TopBar/AmmoWrap/AmmoPanel/Margin/AmmoHBox/Bullet_0" unique_id=1668579894]
+custom_minimum_size = Vector2(10, 7)
+layout_mode = 2
+mouse_filter = 2
+color = Color(0.9, 0.42, 0.16, 1)
+
+[node name="Casing" type="ColorRect" parent="HudRoot/PlayingScreen/TopBar/AmmoWrap/AmmoPanel/Margin/AmmoHBox/Bullet_0" unique_id=1887014341]
+custom_minimum_size = Vector2(10, 20)
+layout_mode = 2
+mouse_filter = 2
+color = Color(0.88, 0.72, 0.24, 1)
+
+[node name="Bullet_1" type="VBoxContainer" parent="HudRoot/PlayingScreen/TopBar/AmmoWrap/AmmoPanel/Margin/AmmoHBox" unique_id=1171910581]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 1
+
+[node name="Tip" type="ColorRect" parent="HudRoot/PlayingScreen/TopBar/AmmoWrap/AmmoPanel/Margin/AmmoHBox/Bullet_1" unique_id=1339340911]
+custom_minimum_size = Vector2(10, 7)
+layout_mode = 2
+mouse_filter = 2
+color = Color(0.9, 0.42, 0.16, 1)
+
+[node name="Casing" type="ColorRect" parent="HudRoot/PlayingScreen/TopBar/AmmoWrap/AmmoPanel/Margin/AmmoHBox/Bullet_1" unique_id=1488077514]
+custom_minimum_size = Vector2(10, 20)
+layout_mode = 2
+mouse_filter = 2
+color = Color(0.88, 0.72, 0.24, 1)
+
+[node name="Bullet_2" type="VBoxContainer" parent="HudRoot/PlayingScreen/TopBar/AmmoWrap/AmmoPanel/Margin/AmmoHBox" unique_id=1933303871]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 1
+
+[node name="Tip" type="ColorRect" parent="HudRoot/PlayingScreen/TopBar/AmmoWrap/AmmoPanel/Margin/AmmoHBox/Bullet_2" unique_id=1917678311]
+custom_minimum_size = Vector2(10, 7)
+layout_mode = 2
+mouse_filter = 2
+color = Color(0.9, 0.42, 0.16, 1)
+
+[node name="Casing" type="ColorRect" parent="HudRoot/PlayingScreen/TopBar/AmmoWrap/AmmoPanel/Margin/AmmoHBox/Bullet_2" unique_id=1760183394]
+custom_minimum_size = Vector2(10, 20)
+layout_mode = 2
+mouse_filter = 2
+color = Color(0.88, 0.72, 0.24, 1)
+
+[node name="Bullet_3" type="VBoxContainer" parent="HudRoot/PlayingScreen/TopBar/AmmoWrap/AmmoPanel/Margin/AmmoHBox" unique_id=417418222]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 1
+
+[node name="Tip" type="ColorRect" parent="HudRoot/PlayingScreen/TopBar/AmmoWrap/AmmoPanel/Margin/AmmoHBox/Bullet_3" unique_id=1720990733]
+custom_minimum_size = Vector2(10, 7)
+layout_mode = 2
+mouse_filter = 2
+color = Color(0.9, 0.42, 0.16, 1)
+
+[node name="Casing" type="ColorRect" parent="HudRoot/PlayingScreen/TopBar/AmmoWrap/AmmoPanel/Margin/AmmoHBox/Bullet_3" unique_id=1086222714]
+custom_minimum_size = Vector2(10, 20)
+layout_mode = 2
+mouse_filter = 2
+color = Color(0.88, 0.72, 0.24, 1)
+
+[node name="Bullet_4" type="VBoxContainer" parent="HudRoot/PlayingScreen/TopBar/AmmoWrap/AmmoPanel/Margin/AmmoHBox" unique_id=297681435]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 1
+
+[node name="Tip" type="ColorRect" parent="HudRoot/PlayingScreen/TopBar/AmmoWrap/AmmoPanel/Margin/AmmoHBox/Bullet_4" unique_id=1186551281]
+custom_minimum_size = Vector2(10, 7)
+layout_mode = 2
+mouse_filter = 2
+color = Color(0.9, 0.42, 0.16, 1)
+
+[node name="Casing" type="ColorRect" parent="HudRoot/PlayingScreen/TopBar/AmmoWrap/AmmoPanel/Margin/AmmoHBox/Bullet_4" unique_id=571371292]
+custom_minimum_size = Vector2(10, 20)
+layout_mode = 2
+mouse_filter = 2
+color = Color(0.88, 0.72, 0.24, 1)
+
+[node name="RightPanel" type="PanelContainer" parent="HudRoot/PlayingScreen/TopBar" unique_id=2044436955]
+custom_minimum_size = Vector2(390, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = ExtResource("3_48y67")
+
+[node name="Margin" type="MarginContainer" parent="HudRoot/PlayingScreen/TopBar/RightPanel" unique_id=1693930098]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 8
+
+[node name="VBox" type="VBoxContainer" parent="HudRoot/PlayingScreen/TopBar/RightPanel/Margin" unique_id=601736717]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 3
+
+[node name="ReminderLabel" type="Label" parent="HudRoot/PlayingScreen/TopBar/RightPanel/Margin/VBox" unique_id=936830657]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("8_mgfyp")
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.95, 0.95, 0.96, 1)
+autowrap_mode = 3
+
+[node name="TrackerLabel" type="Label" parent="HudRoot/PlayingScreen/TopBar/RightPanel/Margin/VBox" unique_id=1091203025]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("4_084dp")
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.45, 0.86, 0.98, 1)
+text = "Трекер обновится через: 30с"
+
+[node name="ToastPanel" type="PanelContainer" parent="HudRoot/PlayingScreen" unique_id=347649655]
+visible = false
+layout_mode = 0
+offset_left = 18.0
+offset_top = 112.0
+offset_right = 408.0
+offset_bottom = 178.0
+mouse_filter = 2
+theme_override_styles/panel = ExtResource("19_fgtve")
+
+[node name="Margin" type="MarginContainer" parent="HudRoot/PlayingScreen/ToastPanel" unique_id=533339795]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 10
+
+[node name="ToastLabel" type="Label" parent="HudRoot/PlayingScreen/ToastPanel/Margin" unique_id=844402087]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("4_084dp")
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+autowrap_mode = 3
+
+[node name="ActionBadge" type="PanelContainer" parent="HudRoot/PlayingScreen" unique_id=1280519154]
+visible = false
+layout_mode = 0
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 18.0
+offset_top = -84.0
+offset_right = 380.0
+offset_bottom = -20.0
+mouse_filter = 2
+theme_override_styles/panel = ExtResource("20_03o4m")
+
+[node name="Margin" type="MarginContainer" parent="HudRoot/PlayingScreen/ActionBadge" unique_id=1058287110]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 10
+
+[node name="ActionLabel" type="Label" parent="HudRoot/PlayingScreen/ActionBadge/Margin" unique_id=1043335612]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("4_084dp")
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(1, 0.96, 0.88, 1)
+text = "[E] МОРГНУТЬ"
+horizontal_alignment = 1
+
+[node name="PanicPanel" type="PanelContainer" parent="HudRoot/PlayingScreen" unique_id=458529806]
+layout_mode = 0
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -220.0
+offset_top = -98.0
+offset_right = 220.0
+offset_bottom = -14.0
+mouse_filter = 2
+theme_override_styles/panel = ExtResource("3_48y67")
+
+[node name="Margin" type="MarginContainer" parent="HudRoot/PlayingScreen/PanicPanel" unique_id=798394654]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 8
+
+[node name="VBox" type="VBoxContainer" parent="HudRoot/PlayingScreen/PanicPanel/Margin" unique_id=841114877]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="TopRow" type="HBoxContainer" parent="HudRoot/PlayingScreen/PanicPanel/Margin/VBox" unique_id=1197047575]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="PanicLabel" type="Label" parent="HudRoot/PlayingScreen/PanicPanel/Margin/VBox/TopRow" unique_id=1304898051]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_fonts/font = ExtResource("4_084dp")
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color(0.94, 0.95, 0.97, 1)
+text = "ПУЛЬС / ПАНИКА: 72 BPM"
+
+[node name="PanicWarnLabel" type="Label" parent="HudRoot/PlayingScreen/PanicPanel/Margin/VBox/TopRow" unique_id=1111568719]
+visible = false
+layout_mode = 2
+theme_override_fonts/font = ExtResource("4_084dp")
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color(1, 0.25, 0.25, 1)
+text = "ИНФАРКТ БЛИЗКО!"
+
+[node name="PanicBg" type="ColorRect" parent="HudRoot/PlayingScreen/PanicPanel/Margin/VBox" unique_id=1091180537]
+custom_minimum_size = Vector2(412, 12)
+layout_mode = 2
+mouse_filter = 2
+color = Color(0.18, 0.2, 0.24, 1)
+
+[node name="PanicFill" type="ColorRect" parent="HudRoot/PlayingScreen/PanicPanel/Margin/VBox/PanicBg" unique_id=383391041]
+layout_mode = 0
+offset_bottom = 12.0
+mouse_filter = 2
+color = Color(0.28, 0.65, 0.92, 1)
+
+[node name="BreathRow" type="HBoxContainer" parent="HudRoot/PlayingScreen/PanicPanel/Margin/VBox" unique_id=1606385303]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="BreathLabel" type="Label" parent="HudRoot/PlayingScreen/PanicPanel/Margin/VBox/BreathRow" unique_id=858805166]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("8_mgfyp")
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.75, 0.86, 0.96, 1)
+text = "ДЫХАНИЕ [Space]"
+
+[node name="BreathBg" type="ColorRect" parent="HudRoot/PlayingScreen/PanicPanel/Margin/VBox" unique_id=1020309475]
+custom_minimum_size = Vector2(412, 7)
+layout_mode = 2
+mouse_filter = 2
+color = Color(0.16, 0.18, 0.22, 1)
+
+[node name="BreathFill" type="ColorRect" parent="HudRoot/PlayingScreen/PanicPanel/Margin/VBox/BreathBg" unique_id=1808845854]
+layout_mode = 0
+offset_right = 412.0
+offset_bottom = 7.0
+mouse_filter = 2
+color = Color(0.42, 0.78, 0.96, 1)
+
+[node name="SuccessScreen" type="Control" parent="HudRoot" unique_id=1270588650]
+visible = false
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="DimBg" type="ColorRect" parent="HudRoot/SuccessScreen" unique_id=692832615]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.05, 0.08, 0.07, 0.86)
+
+[node name="ConfettiOverlay" type="Control" parent="HudRoot/SuccessScreen" unique_id=1226917763]
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("21_dl6ww")
+
+[node name="CenterBox" type="CenterContainer" parent="HudRoot/SuccessScreen" unique_id=1094262433]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Card" type="PanelContainer" parent="HudRoot/SuccessScreen/CenterBox" unique_id=132611485]
+custom_minimum_size = Vector2(580, 390)
+layout_mode = 2
+theme_override_styles/panel = ExtResource("6_kp442")
+
+[node name="Margin" type="MarginContainer" parent="HudRoot/SuccessScreen/CenterBox/Card" unique_id=1839916830]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 36
+theme_override_constants/margin_top = 32
+theme_override_constants/margin_right = 36
+theme_override_constants/margin_bottom = 32
+
+[node name="VBox" type="VBoxContainer" parent="HudRoot/SuccessScreen/CenterBox/Card/Margin" unique_id=1335942603]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Banner" type="Label" parent="HudRoot/SuccessScreen/CenterBox/Card/Margin/VBox" unique_id=1348415311]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("4_084dp")
+theme_override_font_sizes/font_size = 58
+theme_override_colors/font_color = Color(0.96, 0.97, 0.98, 1)
+text = "УСПЕХ!"
+horizontal_alignment = 1
+
+[node name="TargetLabel" type="Label" parent="HudRoot/SuccessScreen/CenterBox/Card/Margin/VBox" unique_id=768074772]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("8_mgfyp")
+theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(0.9, 0.94, 0.92, 1)
+text = "Цель устранена!"
+horizontal_alignment = 1
+
+[node name="BountyLabel" type="Label" parent="HudRoot/SuccessScreen/CenterBox/Card/Margin/VBox" unique_id=516373729]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("4_084dp")
+theme_override_font_sizes/font_size = 50
+theme_override_colors/font_color = Color(0.36, 0.96, 0.48, 1)
+text = "+$2500"
+horizontal_alignment = 1
+
+[node name="TotalLabel" type="Label" parent="HudRoot/SuccessScreen/CenterBox/Card/Margin/VBox" unique_id=803251301]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("8_mgfyp")
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(0.8, 0.88, 0.84, 1)
+text = "Всего заработано: $2500"
+horizontal_alignment = 1
+
+[node name="NextButton" type="Button" parent="HudRoot/SuccessScreen/CenterBox/Card/Margin/VBox" unique_id=180619787]
+custom_minimum_size = Vector2(0, 62)
+layout_mode = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_tj8l3")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_jhjt4")
+theme_override_styles/hover = SubResource("StyleBoxFlat_d8y5i")
+theme_override_styles/focus = SubResource("StyleBoxFlat_5ymiw")
+theme_override_fonts/font = ExtResource("4_084dp")
+theme_override_font_sizes/font_size = 24
+text = "СЛЕДУЮЩАЯ ЦЕЛЬ"
+
+[node name="GameOverScreen" type="Control" parent="HudRoot" unique_id=114028117]
+visible = false
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="DimBg" type="ColorRect" parent="HudRoot/GameOverScreen" unique_id=1812514107]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.08, 0.04, 0.05, 0.92)
+
+[node name="CenterBox" type="CenterContainer" parent="HudRoot/GameOverScreen" unique_id=1555227719]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Card" type="PanelContainer" parent="HudRoot/GameOverScreen/CenterBox" unique_id=1947762586]
+custom_minimum_size = Vector2(640, 420)
+layout_mode = 2
+theme_override_styles/panel = ExtResource("6_kp442")
+
+[node name="Margin" type="MarginContainer" parent="HudRoot/GameOverScreen/CenterBox/Card" unique_id=1992343180]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 36
+theme_override_constants/margin_top = 32
+theme_override_constants/margin_right = 36
+theme_override_constants/margin_bottom = 32
+
+[node name="VBox" type="VBoxContainer" parent="HudRoot/GameOverScreen/CenterBox/Card/Margin" unique_id=122568798]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="TitleLabel" type="Label" parent="HudRoot/GameOverScreen/CenterBox/Card/Margin/VBox" unique_id=108034565]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("4_084dp")
+theme_override_font_sizes/font_size = 42
+theme_override_colors/font_color = Color(0.98, 0.3, 0.26, 1)
+text = "ПРОВАЛ"
+horizontal_alignment = 1
+
+[node name="SubLabel" type="Label" parent="HudRoot/GameOverScreen/CenterBox/Card/Margin/VBox" unique_id=290602692]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("8_mgfyp")
+theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(0.94, 0.88, 0.86, 1)
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="StatsLabel" type="Label" parent="HudRoot/GameOverScreen/CenterBox/Card/Margin/VBox" unique_id=1045181476]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("8_mgfyp")
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(0.82, 0.84, 0.88, 1)
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="BtnRow" type="HBoxContainer" parent="HudRoot/GameOverScreen/CenterBox/Card/Margin/VBox" unique_id=1451695614]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="RetryButton" type="Button" parent="HudRoot/GameOverScreen/CenterBox/Card/Margin/VBox/BtnRow" unique_id=68023217]
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/normal = SubResource("StyleBoxFlat_pca12")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_yu2oy")
+theme_override_styles/hover = SubResource("StyleBoxFlat_uud5u")
+theme_override_styles/focus = SubResource("StyleBoxFlat_tg5fl")
+theme_override_fonts/font = ExtResource("4_084dp")
+theme_override_font_sizes/font_size = 24
+text = "ЗАНОВО"
+
+[node name="MenuButton" type="Button" parent="HudRoot/GameOverScreen/CenterBox/Card/Margin/VBox/BtnRow" unique_id=1988732555]
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/normal = SubResource("StyleBoxFlat_3oy6q")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_57rap")
+theme_override_styles/hover = SubResource("StyleBoxFlat_gc6e5")
+theme_override_styles/focus = SubResource("StyleBoxFlat_trlvm")
+theme_override_fonts/font = ExtResource("4_084dp")
+theme_override_font_sizes/font_size = 22
+text = "В МЕНЮ"

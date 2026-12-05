@@ -1,0 +1,112 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://resources/mats/insect_fly.tres" id="1_am6eq"]
+[ext_resource type="Script" path="res://scripts/sniper_rig.gd" id="1_rx6tu"]
+[ext_resource type="SphereMesh" path="res://resources/meshes/unit_sphere.tres" id="2_ob214"]
+[ext_resource type="Material" path="res://resources/mats/wing_translucent.tres" id="3_olkyr"]
+[ext_resource type="BoxMesh" path="res://resources/meshes/unit_box.tres" id="4_nmkfe"]
+[ext_resource type="Material" path="res://resources/mats/insect_bee_yellow.tres" id="5_nmkfe"]
+[ext_resource type="Material" path="res://resources/mats/insect_eye_red.tres" id="6_3i748"]
+[ext_resource type="Material" path="res://resources/mats/insect_mosq_blood.tres" id="6_x77y5"]
+
+[node name="SniperRig" type="Node3D" unique_id=1630085882]
+script = ExtResource("1_rx6tu")
+
+[node name="ScopeCamera" type="Camera3D" parent="." unique_id=1847396956]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 29, 52)
+fov = 11.0
+far = 600.0
+
+[node name="ScopeInsects3D" type="Node3D" parent="ScopeCamera" unique_id=1594584449]
+visible = false
+
+[node name="InsectLight" type="OmniLight3D" parent="ScopeCamera/ScopeInsects3D" unique_id=2128633931]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.15, 0.25, 0.35)
+light_energy = 1.4
+omni_range = 2.0
+
+[node name="Fly" type="Node3D" parent="ScopeCamera/ScopeInsects3D" unique_id=632918482]
+
+[node name="Body" type="MeshInstance3D" parent="ScopeCamera/ScopeInsects3D/Fly" unique_id=2046001650]
+transform = Transform3D(0.022, 0, 0, 0, 0.02, 0, 0, 0, 0.032, 0, 0, 0)
+material_override = ExtResource("1_am6eq")
+mesh = ExtResource("2_ob214")
+
+[node name="WingL" type="MeshInstance3D" parent="ScopeCamera/ScopeInsects3D/Fly" unique_id=343838880]
+transform = Transform3D(0.016, 0, 0, 0, 0.002, 0, 0, 0, 0.01, -0.012, 0.008, -0.002)
+material_override = ExtResource("3_olkyr")
+mesh = ExtResource("4_nmkfe")
+
+[node name="WingR" type="MeshInstance3D" parent="ScopeCamera/ScopeInsects3D/Fly" unique_id=1278039088]
+transform = Transform3D(0.016, 0, 0, 0, 0.002, 0, 0, 0, 0.01, 0.012, 0.008, -0.002)
+material_override = ExtResource("3_olkyr")
+mesh = ExtResource("4_nmkfe")
+
+[node name="EyeL" type="MeshInstance3D" parent="ScopeCamera/ScopeInsects3D/Fly" unique_id=88361058]
+transform = Transform3D(0.01, 0, 0, 0, 0.01, 0, 0, 0, 0.01, -0.005, 0.004, 0.012)
+material_override = ExtResource("6_3i748")
+mesh = ExtResource("2_ob214")
+
+[node name="EyeR" type="MeshInstance3D" parent="ScopeCamera/ScopeInsects3D/Fly" unique_id=1990856976]
+transform = Transform3D(0.01, 0, 0, 0, 0.01, 0, 0, 0, 0.01, 0.005, 0.004, 0.012)
+material_override = ExtResource("6_3i748")
+mesh = ExtResource("2_ob214")
+
+[node name="Bee" type="Node3D" parent="ScopeCamera/ScopeInsects3D" unique_id=163998678]
+
+[node name="Body" type="MeshInstance3D" parent="ScopeCamera/ScopeInsects3D/Bee" unique_id=886662801]
+transform = Transform3D(0.03, 0, 0, 0, 0.028, 0, 0, 0, 0.044, 0, 0, 0)
+material_override = ExtResource("5_nmkfe")
+mesh = ExtResource("2_ob214")
+
+[node name="WingL" type="MeshInstance3D" parent="ScopeCamera/ScopeInsects3D/Bee" unique_id=1508317488]
+transform = Transform3D(0.02, 0, 0, 0, 0.002, 0, 0, 0, 0.012, -0.016, 0.01, 0)
+material_override = ExtResource("3_olkyr")
+mesh = ExtResource("4_nmkfe")
+
+[node name="WingR" type="MeshInstance3D" parent="ScopeCamera/ScopeInsects3D/Bee" unique_id=1115616860]
+transform = Transform3D(0.02, 0, 0, 0, 0.002, 0, 0, 0, 0.012, 0.016, 0.01, 0)
+material_override = ExtResource("3_olkyr")
+mesh = ExtResource("4_nmkfe")
+
+[node name="Stripe1" type="MeshInstance3D" parent="ScopeCamera/ScopeInsects3D/Bee" unique_id=1011684544]
+transform = Transform3D(0.031, 0, 0, 0, 0.029, 0, 0, 0, 0.012, 0, 0, -0.006)
+material_override = ExtResource("1_am6eq")
+mesh = ExtResource("2_ob214")
+
+[node name="Stripe2" type="MeshInstance3D" parent="ScopeCamera/ScopeInsects3D/Bee" unique_id=1180513102]
+transform = Transform3D(0.029, 0, 0, 0, 0.027, 0, 0, 0, 0.012, 0, 0, 0.007)
+material_override = ExtResource("1_am6eq")
+mesh = ExtResource("2_ob214")
+
+[node name="Head" type="MeshInstance3D" parent="ScopeCamera/ScopeInsects3D/Bee" unique_id=454417638]
+transform = Transform3D(0.018, 0, 0, 0, 0.018, 0, 0, 0, 0.018, 0, 0.002, 0.02)
+material_override = ExtResource("1_am6eq")
+mesh = ExtResource("2_ob214")
+
+[node name="Mosquito" type="Node3D" parent="ScopeCamera/ScopeInsects3D" unique_id=729671697]
+
+[node name="Body" type="MeshInstance3D" parent="ScopeCamera/ScopeInsects3D/Mosquito" unique_id=1479460333]
+transform = Transform3D(0.012, 0, 0, 0, 0.012, 0, 0, 0, 0.036, 0, 0, -0.008)
+material_override = ExtResource("6_x77y5")
+mesh = ExtResource("2_ob214")
+
+[node name="WingL" type="MeshInstance3D" parent="ScopeCamera/ScopeInsects3D/Mosquito" unique_id=1913851521]
+transform = Transform3D(0.018, 0, 0, 0, 0.0015, 0, 0, 0, 0.007, -0.013, 0.007, 0.003)
+material_override = ExtResource("3_olkyr")
+mesh = ExtResource("4_nmkfe")
+
+[node name="WingR" type="MeshInstance3D" parent="ScopeCamera/ScopeInsects3D/Mosquito" unique_id=271086047]
+transform = Transform3D(0.018, 0, 0, 0, 0.0015, 0, 0, 0, 0.007, 0.013, 0.007, 0.003)
+material_override = ExtResource("3_olkyr")
+mesh = ExtResource("4_nmkfe")
+
+[node name="Thorax" type="MeshInstance3D" parent="ScopeCamera/ScopeInsects3D/Mosquito" unique_id=1670494503]
+transform = Transform3D(0.014, 0, 0, 0, 0.014, 0, 0, 0, 0.018, 0, 0.002, 0.008)
+material_override = ExtResource("1_am6eq")
+mesh = ExtResource("2_ob214")
+
+[node name="Proboscis" type="MeshInstance3D" parent="ScopeCamera/ScopeInsects3D/Mosquito" unique_id=1363720705]
+transform = Transform3D(0.003, 0, 0, 0, 0.003, 0, 0, 0, 0.028, 0, 0.001, 0.02)
+material_override = ExtResource("1_am6eq")
+mesh = ExtResource("2_ob214")

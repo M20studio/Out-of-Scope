@@ -2,6 +2,7 @@ extends Node3D
 ## Manages crowd spawning (1 Target, 5 Lookalikes, 6 Waiters, varied guests),
 ## O(n) spatial hash grid boids simulation, panic scattering, and NPC hit raycasts.
 
+const NPCScene = preload("res://scenes/npc.tscn")
 const NPCScript = preload("res://scripts/npc.gd")
 
 const ARENA_CLAMP: float = 19.0
@@ -359,7 +360,8 @@ func _spawn_single_npc(
 	is_target_flag: bool,
 	placed_positions: Array[Vector2]
 ) -> void:
-	var npc: NPCScript = NPCScript.new()
+	var npc: NPCScript = NPCScene.instantiate() as NPCScript
+	add_child(npc)
 	npc.setup(profile, is_target_flag)
 
 	var spawn_pos: Vector2 = _find_spawn_pos(placed_positions)
@@ -372,7 +374,6 @@ func _spawn_single_npc(
 	npc.position = Vector3(spawn_pos.x, 0.0, spawn_pos.y)
 	npc.rotation.y = init_angle
 
-	add_child(npc)
 	_npcs.append(npc)
 	if is_target_flag:
 		_target_npc = npc

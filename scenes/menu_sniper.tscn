@@ -1,0 +1,344 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/menu_sniper.gd" id="1_debw6"]
+[ext_resource type="Material" path="res://resources/mats/menu_floor.tres" id="1_jvn1r"]
+[ext_resource type="BoxMesh" path="res://resources/meshes/unit_box.tres" id="2_8ukrt"]
+[ext_resource type="Material" path="res://resources/mats/menu_wall.tres" id="3_8ukrt"]
+[ext_resource type="Material" path="res://resources/mats/mug.tres" id="4_0b1tc"]
+[ext_resource type="CylinderMesh" path="res://resources/meshes/unit_cyl.tres" id="5_wihq7"]
+[ext_resource type="Material" path="res://resources/mats/crate.tres" id="6_wihq7"]
+[ext_resource type="Material" path="res://resources/mats/crate_dark.tres" id="7_c3e0b"]
+[ext_resource type="Material" path="res://resources/mats/skin.tres" id="8_mkwg7"]
+[ext_resource type="Material" path="res://resources/mats/coffee.tres" id="9_crpir"]
+[ext_resource type="SphereMesh" path="res://resources/meshes/unit_sphere.tres" id="9_v574e"]
+[ext_resource type="Material" path="res://resources/mats/gold.tres" id="10_mdnvk"]
+[ext_resource type="Material" path="res://resources/mats/beret.tres" id="10_ohg8j"]
+[ext_resource type="Material" path="res://resources/mats/coat_sniper_dark.tres" id="14_t20es"]
+[ext_resource type="Material" path="res://resources/mats/glasses.tres" id="15_w01tw"]
+[ext_resource type="Material" path="res://resources/mats/coat_sniper.tres" id="16_07d6t"]
+[ext_resource type="Material" path="res://resources/mats/boots.tres" id="17_uuuc5"]
+[ext_resource type="Material" path="res://resources/mats/gun_stock.tres" id="18_bs4dl"]
+[ext_resource type="Material" path="res://resources/mats/gun_metal.tres" id="19_ft05i"]
+[ext_resource type="Material" path="res://resources/mats/scope_lens.tres" id="20_m1btx"]
+[ext_resource type="Material" path="res://resources/mats/pants_dark.tres" id="21_hfull"]
+[ext_resource type="Material" path="res://resources/mats/menu_trim.tres" id="22_0andp"]
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_6nik7"]
+top_radius = 0.015
+bottom_radius = 0.01
+height = 0.11168704
+radial_segments = 10
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_65fix"]
+top_radius = 0.056
+bottom_radius = 0.048
+height = 0.15779735
+radial_segments = 10
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_2j101"]
+top_radius = 0.046
+bottom_radius = 0.04
+height = 0.12206554
+radial_segments = 10
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_mi77b"]
+top_radius = 0.056
+bottom_radius = 0.048
+height = 0.22360681
+radial_segments = 10
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_tvdik"]
+top_radius = 0.046
+bottom_radius = 0.038
+height = 0.31890437
+radial_segments = 10
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_w6hc5"]
+top_radius = 0.085
+bottom_radius = 0.056
+height = 0.8008121
+radial_segments = 10
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_cwp5s"]
+top_radius = 0.082
+bottom_radius = 0.068
+height = 0.41821048
+radial_segments = 10
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_4jcig"]
+top_radius = 0.066
+bottom_radius = 0.054
+height = 0.4395452
+radial_segments = 10
+
+[node name="MenuSniper" type="Node3D" unique_id=1907264521]
+script = ExtResource("1_debw6")
+
+[node name="MenuCamera" type="Camera3D" parent="." unique_id=564256062]
+transform = Transform3D(1, 0, 0, 0, 0.99892634, 0.04632701, 0, -0.04632701, 0.99892634, 0, 1.28, 3.45)
+fov = 42.0
+
+[node name="MenuKeyLight" type="DirectionalLight3D" parent="." unique_id=1913415736]
+transform = Transform3D(0.90044713, 0.23104769, -0.36852676, 0, 0.8472551, 0.5311862, 0.43496552, -0.4783051, 0.76290846, 0, 0, 0)
+light_color = Color(1, 0.9, 0.78, 1)
+light_energy = 1.65
+shadow_enabled = true
+
+[node name="MenuFillLight" type="OmniLight3D" parent="." unique_id=1724568259]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.8, 2.2, 1.6)
+light_color = Color(0.55, 0.7, 0.92, 1)
+light_energy = 1.1
+omni_range = 10.0
+
+[node name="Floor" type="MeshInstance3D" parent="." unique_id=1115333333]
+transform = Transform3D(24, 0, 0, 0, 0.2, 0, 0, 0, 14, 0, -0.1, -1)
+material_override = ExtResource("1_jvn1r")
+mesh = ExtResource("2_8ukrt")
+
+[node name="BackWall" type="MeshInstance3D" parent="." unique_id=128403183]
+transform = Transform3D(24, 0, 0, 0, 10, 0, 0, 0, 0.3, 0, 4.8, -1.25)
+material_override = ExtResource("3_8ukrt")
+mesh = ExtResource("2_8ukrt")
+
+[node name="AmmoCrate" type="Node3D" parent="." unique_id=1775619070]
+transform = Transform3D(0.94923544, 0, -0.31456655, 0, 1, 0, 0.31456655, 0, 0.94923544, 1.94, 0, -0.32)
+
+[node name="CoffeeMug" type="MeshInstance3D" parent="AmmoCrate" unique_id=2061866737]
+transform = Transform3D(0.13, 0, 0, 0, 0.13, 0, 0, 0, 0.13, -0.14, 0.795, 0.08)
+material_override = ExtResource("4_0b1tc")
+mesh = ExtResource("5_wihq7")
+
+[node name="CrateBody" type="MeshInstance3D" parent="AmmoCrate" unique_id=169240788]
+transform = Transform3D(0.76, 0, 0, 0, 0.72, 0, 0, 0, 0.62, 0, 0.36, 0)
+material_override = ExtResource("6_wihq7")
+mesh = ExtResource("2_8ukrt")
+
+[node name="AmmoBox" type="MeshInstance3D" parent="AmmoCrate" unique_id=558094456]
+transform = Transform3D(0.21316074, 0, 0.034636553, 0, 0.09, 0, -0.05442887, 0, 0.13564774, 0.14, 0.775, -0.05)
+material_override = ExtResource("7_c3e0b")
+mesh = ExtResource("2_8ukrt")
+
+[node name="TopRim" type="MeshInstance3D" parent="AmmoCrate" unique_id=288315620]
+transform = Transform3D(0.8, 0, 0, 0, 0.08, 0, 0, 0, 0.66, 0, 0.69, 0)
+material_override = ExtResource("7_c3e0b")
+mesh = ExtResource("2_8ukrt")
+
+[node name="BotRim" type="MeshInstance3D" parent="AmmoCrate" unique_id=255114943]
+transform = Transform3D(0.8, 0, 0, 0, 0.08, 0, 0, 0, 0.66, 0, 0.06, 0)
+material_override = ExtResource("7_c3e0b")
+mesh = ExtResource("2_8ukrt")
+
+[node name="CoffeeLiquid" type="MeshInstance3D" parent="AmmoCrate" unique_id=77522874]
+transform = Transform3D(0.11, 0, 0, 0, 0.01, 0, 0, 0, 0.11, -0.14, 0.858, 0.08)
+material_override = ExtResource("9_crpir")
+mesh = ExtResource("5_wihq7")
+
+[node name="Shell" type="MeshInstance3D" parent="AmmoCrate" unique_id=1085018346]
+transform = Transform3D(1.9110583e-05, -0.079999976, 0, 0.023999993, 6.370194e-05, 0, 0, 0, 0.024, 0.2, 0.77, 0.14)
+material_override = ExtResource("10_mdnvk")
+mesh = ExtResource("5_wihq7")
+
+[node name="LazySniper" type="Node3D" parent="." unique_id=1847348920]
+transform = Transform3D(0.97589743, 0, -0.21822962, 0, 1, 0, 0.21822962, 0, 0.97589743, 1.08, 0, 0.1)
+
+[node name="TorsoPivot" type="Node3D" parent="LazySniper" unique_id=1106679735]
+transform = Transform3D(0.9992001, -0.039989334, 0, 0.039981335, 0.9990003, -0.019998666, 0.00079973333, 0.01998267, 0.9998, -0.03, 0.9, 0)
+
+[node name="RightHandPivot" type="Node3D" parent="LazySniper/TorsoPivot" unique_id=1675507129]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.08, 0.68, 0.22)
+
+[node name="Fist" type="MeshInstance3D" parent="LazySniper/TorsoPivot/RightHandPivot" unique_id=1751234656]
+transform = Transform3D(0.062, 0, 0, 0, 0.062, 0, 0, 0, 0.062, 0, 0, 0)
+material_override = ExtResource("8_mkwg7")
+mesh = ExtResource("2_8ukrt")
+
+[node name="IndexFinger" type="MeshInstance3D" parent="LazySniper/TorsoPivot/RightHandPivot" unique_id=2084651929]
+transform = Transform3D(0.78086877, -0.6088441, 0.13983163, 0.6246951, 0.761055, -0.17478952, 0, -0.2238398, -0.974626, -0.033999998, 0.04249999, -0.012500003)
+material_override = ExtResource("8_mkwg7")
+mesh = SubResource("CylinderMesh_6nik7")
+
+[node name="HeadPivot" type="Node3D" parent="LazySniper/TorsoPivot" unique_id=828138716]
+transform = Transform3D(0.99875027, 0.04997917, 0, -0.04993919, 0.9979514, -0.039989334, -0.0019986336, 0.03993936, 0.9992001, 0, 0.62, 0.01)
+
+[node name="HeadMesh" type="MeshInstance3D" parent="LazySniper/TorsoPivot/HeadPivot" unique_id=1675430804]
+transform = Transform3D(0.29, 0, 0, 0, 0.29, 0, 0, 0, 0.29, 0, 0.16, 0.01)
+material_override = ExtResource("8_mkwg7")
+mesh = ExtResource("9_v574e")
+
+[node name="Beret" type="MeshInstance3D" parent="LazySniper/TorsoPivot/HeadPivot" unique_id=1436359814]
+transform = Transform3D(0.32675886, 0.020726675, 0, -0.093660414, 0.07184864, 0.027170995, 0.007508858, -0.0057601836, 0.3389126, 0.05, 0.305, -0.01)
+material_override = ExtResource("10_ohg8j")
+mesh = ExtResource("5_wihq7")
+
+[node name="Neck" type="MeshInstance3D" parent="LazySniper/TorsoPivot/HeadPivot" unique_id=625754474]
+transform = Transform3D(0.14, 0, 0, 0, 0.1, 0, 0, 0, 0.14, 0, 0.02, 0)
+material_override = ExtResource("8_mkwg7")
+mesh = ExtResource("5_wihq7")
+
+[node name="Nose" type="MeshInstance3D" parent="LazySniper/TorsoPivot/HeadPivot" unique_id=1260707145]
+transform = Transform3D(0.046, 0, 0, 0, 0.05488373, 0.016886894, 0, -0.011125483, 0.083305664, 0, 0.155, 0.16)
+material_override = ExtResource("8_mkwg7")
+mesh = ExtResource("2_8ukrt")
+
+[node name="Mouth" type="MeshInstance3D" parent="LazySniper/TorsoPivot/HeadPivot" unique_id=762462904]
+transform = Transform3D(0.07974414, -0.0014384644, 0, 0.006393175, 0.01794243, 0, 0, 0, 0.02, 0.01, 0.09, 0.135)
+material_override = ExtResource("14_t20es")
+mesh = ExtResource("2_8ukrt")
+
+[node name="EarL" type="MeshInstance3D" parent="LazySniper/TorsoPivot/HeadPivot" unique_id=1765838984]
+transform = Transform3D(0.064, 0, 0, 0, 0.064, 0, 0, 0, 0.064, -0.145, 0.16, 0)
+material_override = ExtResource("8_mkwg7")
+mesh = ExtResource("9_v574e")
+
+[node name="EarR" type="MeshInstance3D" parent="LazySniper/TorsoPivot/HeadPivot" unique_id=38445816]
+transform = Transform3D(0.064, 0, 0, 0, 0.064, 0, 0, 0, 0.064, 0.145, 0.16, 0)
+material_override = ExtResource("8_mkwg7")
+mesh = ExtResource("9_v574e")
+
+[node name="GlassesL" type="MeshInstance3D" parent="LazySniper/TorsoPivot/HeadPivot" unique_id=1465472544]
+transform = Transform3D(0.095, 0, 0, 0, 0.062, 0, 0, 0, 0.028, -0.062, 0.195, 0.145)
+material_override = ExtResource("15_w01tw")
+mesh = ExtResource("2_8ukrt")
+
+[node name="GlassesR" type="MeshInstance3D" parent="LazySniper/TorsoPivot/HeadPivot" unique_id=1155100108]
+transform = Transform3D(0.095, 0, 0, 0, 0.062, 0, 0, 0, 0.028, 0.062, 0.195, 0.145)
+material_override = ExtResource("15_w01tw")
+mesh = ExtResource("2_8ukrt")
+
+[node name="GlassesBridge" type="MeshInstance3D" parent="LazySniper/TorsoPivot/HeadPivot" unique_id=1648528044]
+transform = Transform3D(0.24, 0, 0, 0, 0.012, 0, 0, 0, 0.022, 0, 0.222, 0.148)
+material_override = ExtResource("10_mdnvk")
+mesh = ExtResource("2_8ukrt")
+
+[node name="Skirt" type="MeshInstance3D" parent="LazySniper/TorsoPivot" unique_id=951745865]
+transform = Transform3D(0.42, 0, 0, 0, 0.36, 0, 0, 0, 0.42, 0, 0.04, 0)
+material_override = ExtResource("16_07d6t")
+mesh = ExtResource("5_wihq7")
+
+[node name="Chest" type="MeshInstance3D" parent="LazySniper/TorsoPivot" unique_id=1069549267]
+transform = Transform3D(0.38, 0, 0, 0, 0.46, 0, 0, 0, 0.24, 0, 0.34, 0)
+material_override = ExtResource("16_07d6t")
+mesh = ExtResource("2_8ukrt")
+
+[node name="Belt" type="MeshInstance3D" parent="LazySniper/TorsoPivot" unique_id=1519675712]
+transform = Transform3D(0.4, 0, 0, 0, 0.06, 0, 0, 0, 0.26, 0, 0.16, 0)
+material_override = ExtResource("17_uuuc5")
+mesh = ExtResource("2_8ukrt")
+
+[node name="Buckle" type="MeshInstance3D" parent="LazySniper/TorsoPivot" unique_id=1513335237]
+transform = Transform3D(0.08, 0, 0, 0, 0.07, 0, 0, 0, 0.03, 0, 0.16, 0.13)
+material_override = ExtResource("10_mdnvk")
+mesh = ExtResource("2_8ukrt")
+
+[node name="Collar" type="MeshInstance3D" parent="LazySniper/TorsoPivot" unique_id=1278049696]
+transform = Transform3D(0.32, 0, 0, 0, 0.1, 0, 0, 0, 0.32, 0, 0.57, -0.01)
+material_override = ExtResource("14_t20es")
+mesh = ExtResource("5_wihq7")
+
+[node name="LeftUpper" type="MeshInstance3D" parent="LazySniper/TorsoPivot" unique_id=1103763792]
+transform = Transform3D(0.29408598, -0.8238415, -0.4845602, 0.95577896, 0.25348982, 0.14909552, 0, 0.50697935, -0.8619582, -0.275, 0.52, 0.060000002)
+material_override = ExtResource("16_07d6t")
+mesh = SubResource("CylinderMesh_65fix")
+
+[node name="LeftForearm" type="MeshInstance3D" parent="LazySniper/TorsoPivot" unique_id=850658071]
+transform = Transform3D(0.75257665, 0.57346237, 0.32368085, -0.65850466, 0.6553855, 0.3699209, 0, 0.49153918, -0.87085545, -0.305, 0.58000004, 0.13)
+material_override = ExtResource("14_t20es")
+mesh = SubResource("CylinderMesh_2j101")
+
+[node name="LeftHand" type="MeshInstance3D" parent="LazySniper/TorsoPivot" unique_id=1406903994]
+transform = Transform3D(0.104, 0, 0, 0, 0.104, 0, 0, 0, 0.104, -0.27, 0.62, 0.16)
+material_override = ExtResource("8_mkwg7")
+mesh = ExtResource("9_v574e")
+
+[node name="RightUpper" type="MeshInstance3D" parent="LazySniper/TorsoPivot" unique_id=334121634]
+transform = Transform3D(-0.6, 0.35777086, 0.7155418, -0.79999995, -0.26832816, -0.5366564, 0, 0.8944272, -0.44721362, 0.25, 0.47, 0.12)
+material_override = ExtResource("16_07d6t")
+mesh = SubResource("CylinderMesh_mi77b")
+
+[node name="RightForearm" type="MeshInstance3D" parent="LazySniper/TorsoPivot" unique_id=1193511738]
+transform = Transform3D(0.7525767, -0.6585046, 0, 0.6585046, 0.7525767, 0, 0, 0, -1, 0.185, 0.56, 0.22)
+material_override = ExtResource("14_t20es")
+mesh = SubResource("CylinderMesh_tvdik")
+
+[node name="LeaningRifle" type="Node3D" parent="LazySniper" unique_id=869990147]
+transform = Transform3D(0.9949122, 0.061367534, 0.07989871, -0.059952013, 0.9980009, -0.019998666, -0.08096625, 0.015106827, 0.9966024, -0.38, 0, 0.12)
+
+[node name="Stock" type="MeshInstance3D" parent="LazySniper/LeaningRifle" unique_id=1364319019]
+transform = Transform3D(0.07, 0, 0, 0, 0.38, 0, 0, 0, 0.15, 0, 0.19, 0)
+material_override = ExtResource("18_bs4dl")
+mesh = ExtResource("2_8ukrt")
+
+[node name="Butt" type="MeshInstance3D" parent="LazySniper/LeaningRifle" unique_id=2052639950]
+transform = Transform3D(0.075, 0, 0, 0, 0.04, 0, 0, 0, 0.16, 0, 0.02, 0)
+material_override = ExtResource("17_uuuc5")
+mesh = ExtResource("2_8ukrt")
+
+[node name="Forend" type="MeshInstance3D" parent="LazySniper/LeaningRifle" unique_id=1376421762]
+transform = Transform3D(0.07, 0, 0, 0, 0.42, 0, 0, 0, 0.11, 0, 0.56, 0.02)
+material_override = ExtResource("18_bs4dl")
+mesh = ExtResource("2_8ukrt")
+
+[node name="Receiver" type="MeshInstance3D" parent="LazySniper/LeaningRifle" unique_id=330831628]
+transform = Transform3D(0.06, 0, 0, 0, 0.34, 0, 0, 0, 0.08, 0, 0.62, 0.03)
+material_override = ExtResource("19_ft05i")
+mesh = ExtResource("2_8ukrt")
+
+[node name="Barrel" type="MeshInstance3D" parent="LazySniper/LeaningRifle" unique_id=95649678]
+transform = Transform3D(0.034, 0, 0, 0, 0.72, 0, 0, 0, 0.034, 0, 1.08, 0.03)
+material_override = ExtResource("19_ft05i")
+mesh = ExtResource("5_wihq7")
+
+[node name="Muzzle" type="MeshInstance3D" parent="LazySniper/LeaningRifle" unique_id=76406361]
+transform = Transform3D(0.045, 0, 0, 0, 0.1, 0, 0, 0, 0.045, 0, 1.45, 0.03)
+material_override = ExtResource("19_ft05i")
+mesh = ExtResource("2_8ukrt")
+
+[node name="Scope" type="MeshInstance3D" parent="LazySniper/LeaningRifle" unique_id=1116676638]
+transform = Transform3D(0.058, 0, 0, 0, 0.3, 0, 0, 0, 0.058, 0, 0.68, 0.12)
+material_override = ExtResource("19_ft05i")
+mesh = ExtResource("5_wihq7")
+
+[node name="ScopeLens" type="MeshInstance3D" parent="LazySniper/LeaningRifle" unique_id=1153817292]
+transform = Transform3D(0.056, 0, 0, 0, 0.02, 0, 0, 0, 0.056, 0, 0.83, 0.12)
+material_override = ExtResource("20_m1btx")
+mesh = ExtResource("5_wihq7")
+
+[node name="LeftLeg" type="MeshInstance3D" parent="LazySniper" unique_id=1018870281]
+transform = Transform3D(-0.9992976, -0.03746197, -0.00093589147, 0.03747366, -0.9989859, -0.024957106, 0, 0.024974646, -0.9996881, -0.125, 0.46, 0.01)
+material_override = ExtResource("21_hfull")
+mesh = SubResource("CylinderMesh_w6hc5")
+
+[node name="LeftBoot" type="MeshInstance3D" parent="LazySniper" unique_id=653044361]
+transform = Transform3D(0.12, 0, 0, 0, 0.1, 0, 0, 0, 0.24, -0.14, 0.05, 0.07)
+material_override = ExtResource("17_uuuc5")
+mesh = ExtResource("2_8ukrt")
+
+[node name="RightThigh" type="MeshInstance3D" parent="LazySniper" unique_id=1219786244]
+transform = Transform3D(-0.9850305, -0.16737984, -0.04121856, 0.17238034, -0.9564562, -0.23553461, 0, 0.23911403, -0.9709915, 0.075, 0.66, 0.07)
+material_override = ExtResource("21_hfull")
+mesh = SubResource("CylinderMesh_cwp5s")
+
+[node name="RightShin" type="MeshInstance3D" parent="LazySniper" unique_id=1412894735]
+transform = Transform3D(-0.8654263, -0.5005173, -0.022797944, 0.5010363, -0.8645299, -0.039378267, 0, 0.045501582, -0.9989643, -0.07000001, 0.27, 0.13)
+material_override = ExtResource("21_hfull")
+mesh = SubResource("CylinderMesh_4jcig")
+
+[node name="RightBoot" type="MeshInstance3D" parent="LazySniper" unique_id=569017118]
+transform = Transform3D(0.10653432, 0.0047392645, -0.053549502, -0.010804253, 0.08810358, -0.039386507, 0.025173552, 0.017756693, 0.20971684, -0.18, 0.07, 0.18)
+material_override = ExtResource("17_uuuc5")
+mesh = ExtResource("2_8ukrt")
+
+[node name="Baseboard" type="MeshInstance3D" parent="." unique_id=432317461]
+transform = Transform3D(24, 0, 0, 0, 0.18, 0, 0, 0, 0.34, 0, 0.09, -1.2)
+material_override = ExtResource("22_0andp")
+mesh = ExtResource("2_8ukrt")
+
+[node name="PillarL" type="MeshInstance3D" parent="." unique_id=672460280]
+transform = Transform3D(0.28, 0, 0, 0, 10, 0, 0, 0, 0.36, -2.3, 4.8, -1.16)
+material_override = ExtResource("22_0andp")
+mesh = ExtResource("2_8ukrt")
+
+[node name="PillarR" type="MeshInstance3D" parent="." unique_id=18999645]
+transform = Transform3D(0.28, 0, 0, 0, 10, 0, 0, 0, 0.36, 2.4, 4.8, -1.16)
+material_override = ExtResource("22_0andp")
+mesh = ExtResource("2_8ukrt")

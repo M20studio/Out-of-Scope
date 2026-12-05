@@ -1,8 +1,19 @@
 extends Node
-## Очередь комедийных фоновых событий снайпера (строго одно активное событие, решается клавишей [E]).
+## Очередь комедийных фоновых событий снайпера:
+## строго одно событие за раз, случайная клавиша из W/A/S/D/E/R/F и мягкий прирост паники.
 
 const INSECT_IDS: Array[String] = ["fly", "bee", "mosquito"]
 const RANDOM_EVENT_IDS: Array[String] = ["fly", "bee", "mosquito", "call_krusty"]
+
+const ACTION_KEY_POOL: Array[Dictionary] = [
+	{"code": KEY_W, "label": "W"},
+	{"code": KEY_A, "label": "A"},
+	{"code": KEY_S, "label": "S"},
+	{"code": KEY_D, "label": "D"},
+	{"code": KEY_E, "label": "E"},
+	{"code": KEY_R, "label": "R"},
+	{"code": KEY_F, "label": "F"},
+]
 
 const CALL_VARIANTS: Array[Dictionary] = [
 	{
@@ -24,7 +35,10 @@ var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _active_id: String = ""
 var _last_random_id: String = ""
 var _next_candidate: String = "fly"
-var _prompt: String = ""
+var _action_text: String = ""
+var _active_keycode: Key = KEY_E
+var _active_key_label: String = "E"
+var _last_key_label: String = ""
 
 var _cooldown: float = 5.0
 var _event_elapsed: float = 0.0
@@ -32,7 +46,7 @@ var _sfx_repeat_timer: float = 0.0
 
 var _smoke_cooldown: float = 120.0
 var _smoke_due: bool = false
-var _dry_eyes_cooldown: float = 14.0
+var _dry_eyes_cooldown: float = 16.0
 var _dry_eyes_due: bool = false
 
 var _insect_pos: Vector2 = Vector2(640.0, 360.0)
@@ -70,18 +84,22 @@ func _ready() -> void:
 func reset() -> void:
 	_active_id = ""
 	_last_random_id = ""
-	_prompt = ""
+	_action_text = ""
+	_active_keycode = KEY_E
+	_active_key_label = "E"
+	_last_key_label = ""
 	_event_elapsed = 0.0
 	_sfx_repeat_timer = 0.0
 
 	_smoke_cooldown = 120.0
 	_smoke_due = false
-	_dry_eyes_cooldown = _rng.randf_range(12.0, 18.0)
+	_dry_eyes_cooldown = _rng.randf_range(14.0, 20.0)
 	_dry_eyes_due = false
 
 	var vp_size: Vector2 = _get_viewport_size()
 	_insect_pos = vp_size * 0.5
 	_insect_anchor = vp_size * 0.5
+	_insect_norm = Vector2.ZERO
 	_phone_shake = Vector2.ZERO
 
 	_caller_full = ""
@@ -126,6 +144,22 @@ func update_events(delta: float, sniper_rig: Node) -> void:
 	_update_active_event(delta, sniper_rig)
 
 
+func is_event_key(keycode: Key) -> bool:
+	for entry: Dictionary in ACTION_KEY_POOL:
+		if int(entry["code"]) == int(keycode):
+			return true
+	return false
+
+
+func handle_key(keycode: Key, sniper_rig: Node) -> bool:
+	if _active_id == "":
+		return false
+	if keycode != _active_keycode:
+		return false
+	handle_action_key(sniper_rig)
+	return true
+
+
 func handle_action_key(sniper_rig: Node) -> void:
 	if _active_id == "":
 		return
@@ -147,7 +181,7 @@ func handle_action_key(sniper_rig: Node) -> void:
 				_char_progress = 0.0
 				_gibberish_tick = 0.0
 				_caller_line = _caller_full
-				_prompt = ""
+				_action_text = ""
 				_play_sfx("ui_click", -2.0)
 				_play_gibberish()
 		"dry_eyes":
@@ -164,9 +198,13 @@ func handle_action_key(sniper_rig: Node) -> void:
 
 
 func get_hud_state() -> Dictionary:
+	var prompt_str: String = ""
+	if _action_text != "":
+		prompt_str = "[%s] %s" % [_active_key_label, _action_text]
 	return {
 		"active_id": _active_id,
-		"prompt": _prompt,
+		"prompt": prompt_str,
+		"key_label": _active_key_label,
 		"insect_pos": _insect_pos,
 		"phone_shake": _phone_shake,
 		"caller_line": _caller_line,
@@ -255,6 +293,17 @@ func _dispatch_next_event(sniper_rig: Node) -> void:
 	_start_event(chosen, sniper_rig)
 
 
+func _roll_random_action_key() -> void:
+	var candidates: Array[Dictionary] = []
+	for entry: Dictionary in ACTION_KEY_POOL:
+		if String(entry["label"]) != _last_key_label:
+			candidates.append(entry)
+	var picked: Dictionary = candidates[_rng.randi_range(0, candidates.size() - 1)]
+	_active_keycode = int(picked["code"]) as Key
+	_active_key_label = String(picked["label"])
+	_last_key_label = _active_key_label
+
+
 func _start_event(event_id: String, sniper_rig: Node) -> void:
 	_active_id = event_id
 	_event_elapsed = 0.0
@@ -263,18 +312,19 @@ func _start_event(event_id: String, sniper_rig: Node) -> void:
 	_caller_line = ""
 	_reply_line = ""
 	_is_replying = false
+	_roll_random_action_key()
 
 	var vp_size: Vector2 = _get_viewport_size()
 	match event_id:
 		"fly":
-			_prompt = "[E] Отогнать муху!"
+			_action_text = "Отогнать муху!"
 			_insect_anchor = vp_size * 0.5
 			_insect_pos = _insect_anchor
 			_set_rig_fly_agitation(sniper_rig, true)
 			_play_sfx("fly", -4.0)
 			_sfx_repeat_timer = 0.42
 		"bee":
-			_prompt = "[E] Сдуть пчелу!"
+			_action_text = "Сдуть пчелу!"
 			_insect_anchor = Vector2(
 				vp_size.x * _rng.randf_range(0.36, 0.64),
 				vp_size.y * _rng.randf_range(0.34, 0.62)
@@ -283,7 +333,7 @@ func _start_event(event_id: String, sniper_rig: Node) -> void:
 			_play_sfx("bee", -3.5)
 			_sfx_repeat_timer = 0.52
 		"mosquito":
-			_prompt = "[E] Прихлопнуть комара!"
+			_action_text = "Прихлопнуть комара!"
 			_insect_anchor = Vector2(
 				vp_size.x * _rng.randf_range(0.28, 0.72),
 				vp_size.y * _rng.randf_range(0.28, 0.68)
@@ -292,7 +342,7 @@ func _start_event(event_id: String, sniper_rig: Node) -> void:
 			_play_sfx("mosquito", -4.0)
 			_sfx_repeat_timer = 0.46
 		"call_krusty":
-			_prompt = "[E] Ответить на звонок"
+			_action_text = "Ответить на звонок"
 			var variant: Dictionary = CALL_VARIANTS[_rng.randi_range(0, CALL_VARIANTS.size() - 1)]
 			_caller_full = String(variant["caller"])
 			_reply_full = String(variant["reply"])
@@ -301,13 +351,15 @@ func _start_event(event_id: String, sniper_rig: Node) -> void:
 			_play_sfx("ringtone", -3.0)
 			_sfx_repeat_timer = 2.0
 		"dry_eyes":
-			_prompt = "[E] Моргнуть"
+			_action_text = "Моргнуть"
 		"smoke_break":
-			_prompt = "[E] Перекур!"
+			_action_text = "Перекур!"
 
 
 func _update_active_event(delta: float, sniper_rig: Node) -> void:
 	var vp_size: Vector2 = _get_viewport_size()
+	# Плавный, умеренный прирост паники; при игнорировании > 10с усиливается
+	var ignore_mult: float = 2.2 if _event_elapsed > 10.0 else 1.0
 
 	match _active_id:
 		"fly":
@@ -318,8 +370,8 @@ func _update_active_event(delta: float, sniper_rig: Node) -> void:
 			)
 			_insect_pos = vp_size * 0.5 + Vector2(_insect_norm.x * vp_size.x * 0.5, _insect_norm.y * vp_size.y * 0.5)
 			_set_rig_insect_3d(sniper_rig, "fly", _insect_norm, _event_elapsed)
-			_set_rig_extra_tremor(sniper_rig, clampf(_event_elapsed * 0.18, 0.0, 0.95))
-			_add_panic(0.045 * delta)
+			_set_rig_extra_tremor(sniper_rig, clampf(_event_elapsed * 0.16, 0.0, 0.90))
+			_add_panic(0.012 * ignore_mult * delta)
 			_sfx_repeat_timer -= delta
 			if _sfx_repeat_timer <= 0.0:
 				_play_sfx("fly", -5.0, _rng.randf_range(0.92, 1.12))
@@ -334,9 +386,9 @@ func _update_active_event(delta: float, sniper_rig: Node) -> void:
 				cos(_event_elapsed * 27.0) * 4.0
 			)
 			_set_rig_insect_3d(sniper_rig, "bee", _insect_norm, _event_elapsed)
-			_sweat = minf(_sweat + 0.22 * delta, 1.0)
-			_darkness = minf(_darkness + 0.14 * delta, 0.78)
-			_add_panic(0.075 * delta)
+			_sweat = minf(_sweat + 0.18 * delta, 1.0)
+			_darkness = minf(_darkness + 0.10 * delta, 0.72)
+			_add_panic(0.018 * ignore_mult * delta)
 			_sfx_repeat_timer -= delta
 			if _sfx_repeat_timer <= 0.0:
 				_play_sfx("bee", -4.0, _rng.randf_range(0.95, 1.06))
@@ -351,9 +403,9 @@ func _update_active_event(delta: float, sniper_rig: Node) -> void:
 				_rng.randf_range(-2.0, 2.0)
 			)
 			_set_rig_insect_3d(sniper_rig, "mosquito", _insect_norm, _event_elapsed)
-			_capillaries = minf(_capillaries + 0.22 * delta, 1.0)
-			_blood_red = minf(_blood_red + 0.22 * delta, 1.0)
-			_add_panic(0.065 * delta)
+			_capillaries = minf(_capillaries + 0.18 * delta, 1.0)
+			_blood_red = minf(_blood_red + 0.18 * delta, 1.0)
+			_add_panic(0.016 * ignore_mult * delta)
 			_sfx_repeat_timer -= delta
 			if _sfx_repeat_timer <= 0.0:
 				_play_sfx("mosquito", -4.5, _rng.randf_range(0.95, 1.08))
@@ -361,20 +413,20 @@ func _update_active_event(delta: float, sniper_rig: Node) -> void:
 		"call_krusty":
 			_set_rig_insect_3d(sniper_rig, "", Vector2.ZERO, 0.0)
 			if not _is_replying:
-				_add_panic(0.045 * delta)
+				_add_panic(0.012 * ignore_mult * delta)
 			_update_phone_call(delta, sniper_rig)
 		"dry_eyes":
 			_set_rig_insect_3d(sniper_rig, "", Vector2.ZERO, 0.0)
 			if _has_trait("dry_eyes"):
-				_eye_blur = minf(_eye_blur + 0.20 * delta, 1.0)
+				_eye_blur = minf(_eye_blur + 0.16 * delta, 1.0)
 			if _has_trait("conjunctivitis"):
-				_conjunctivitis = minf(_conjunctivitis + 0.20 * delta, 1.0)
-			_add_panic(0.045 * delta)
+				_conjunctivitis = minf(_conjunctivitis + 0.16 * delta, 1.0)
+			_add_panic(0.012 * ignore_mult * delta)
 		"smoke_break":
 			_set_rig_insect_3d(sniper_rig, "", Vector2.ZERO, 0.0)
 			if _event_elapsed > 12.0:
-				_prompt = "[E] СРОЧНО ПЕРЕКУРИТЬ!"
-				_add_panic(0.065 * delta)
+				_action_text = "СРОЧНО ПЕРЕКУРИТЬ!"
+				_add_panic(0.028 * delta)
 				_set_rig_extra_tremor(sniper_rig, clampf((_event_elapsed - 12.0) * 0.10, 0.0, 1.2))
 
 
@@ -417,7 +469,7 @@ func _clear_active_event(sniper_rig: Node) -> void:
 	_set_rig_extra_tremor(sniper_rig, 0.0)
 	_set_rig_insect_3d(sniper_rig, "", Vector2.ZERO, 0.0)
 	_active_id = ""
-	_prompt = ""
+	_action_text = ""
 	_phone_shake = Vector2.ZERO
 	_caller_line = ""
 	_reply_line = ""
@@ -437,8 +489,8 @@ func _pick_next_random_event() -> String:
 
 func _roll_cooldown_for(candidate_id: String) -> float:
 	if _has_trait("sweet_blood") and INSECT_IDS.has(candidate_id):
-		return _rng.randf_range(2.5, 4.5)
-	return _rng.randf_range(4.5, 7.5)
+		return _rng.randf_range(2.8, 4.8)
+	return _rng.randf_range(5.0, 8.0)
 
 
 func _get_viewport_size() -> Vector2:
