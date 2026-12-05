@@ -23,31 +23,31 @@ sky = SubResource("Sky_vivmo")
 ambient_light_source = 3
 ambient_light_energy = 0.72
 
-[node name="Main" type="Node3D" unique_id=2101156249]
+[node name="Main" type="Node3D" unique_id=1641312857]
 script = ExtResource("1_272bh")
 
-[node name="WorldEnv" type="WorldEnvironment" parent="." unique_id=2050386762]
+[node name="WorldEnv" type="WorldEnvironment" parent="." unique_id=350973213]
 environment = SubResource("Environment_2cqfq")
 
-[node name="SunLight" type="DirectionalLight3D" parent="." unique_id=1305738905]
+[node name="SunLight" type="DirectionalLight3D" parent="." unique_id=1236949490]
 transform = Transform3D(0.8480481, -0.3938068, 0.35458517, 0, 0.66913056, 0.74314487, -0.52991927, -0.63022256, 0.5674549, 0, 0, 0)
 light_energy = 1.25
 shadow_enabled = true
 
-[node name="MenuSniper" type="Node3D" parent="." unique_id=1766074315]
+[node name="MenuSniper" type="Node3D" parent="." unique_id=465245013]
 script = ExtResource("2_5vw27")
 
-[node name="MansionWorld" type="Node3D" parent="." unique_id=752894438]
+[node name="MansionWorld" type="Node3D" parent="." unique_id=2126502492]
 script = ExtResource("3_kek77")
 
-[node name="Crowd" type="Node3D" parent="." unique_id=1367450554]
+[node name="Crowd" type="Node3D" parent="." unique_id=1168964764]
 script = ExtResource("4_4c57u")
 
-[node name="SniperRig" type="Node3D" parent="." unique_id=1118270545]
+[node name="SniperRig" type="Node3D" parent="." unique_id=617417228]
 script = ExtResource("5_efxa6")
 
-[node name="EventDirector" type="Node" parent="." unique_id=1169586598]
+[node name="EventDirector" type="Node" parent="." unique_id=1899573452]
 script = ExtResource("6_dg77c")
 
-[node name="Hud" type="CanvasLayer" parent="." unique_id=815522866]
+[node name="Hud" type="CanvasLayer" parent="." unique_id=1845591971]
 script = ExtResource("7_ycdy4")
