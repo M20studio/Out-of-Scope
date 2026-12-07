@@ -22,6 +22,11 @@ var _habit_phase: float = 0.0
 var _fall_progress: float = 0.0
 var _fall_dir: float = 1.0
 
+## Хореография глобальных событий уровня («Особняк»).
+var choreo_pose: String = ""
+var _hat_type: String = "none"
+var _has_umbrella_accessory: bool = false
+
 
 func setup(p_profile: Dictionary, p_is_target: bool) -> void:
 	is_target = p_is_target
@@ -40,6 +45,8 @@ func setup(p_profile: Dictionary, p_is_target: bool) -> void:
 	var hat_color: Color = p_profile.get("hat_color", Color(0.15, 0.15, 0.18)) as Color
 	var accessory: String = String(p_profile.get("accessory", "none"))
 	habit_id = String(p_profile.get("habit_id", ""))
+	_hat_type = hat_type
+	_has_umbrella_accessory = (accessory == "umbrella")
 
 	var coat_mat: StandardMaterial3D = _make_mat(coat_color, 0.72, 0.02)
 	var skin_mat: StandardMaterial3D = _make_mat(skin_color, 0.78, 0.0)
@@ -100,6 +107,21 @@ func _set_vis(path: String, vis: bool) -> void:
 	var n: Node3D = get_node_or_null(path) as Node3D
 	if n != null:
 		n.visible = vis
+
+
+## Хореография глобальных событий уровня («Особняк»): тост, зонт, камера папарацци.
+func set_choreo_pose(pose_id: String) -> void:
+	choreo_pose = pose_id
+	_set_hat_hidden(pose_id == "umbrella_open")
+	if _umbrella_pivot != null:
+		var open: bool = pose_id == "umbrella_open"
+		_umbrella_pivot.visible = open or _has_umbrella_accessory
+		_umbrella_pivot.scale = Vector3(1.35, 1.15, 1.35) if open else Vector3.ONE
+
+
+func _set_hat_hidden(hidden: bool) -> void:
+	if _hat_pivot != null:
+		_hat_pivot.visible = not hidden
 
 
 func update_animation(delta: float, is_panicking: bool) -> void:
@@ -187,6 +209,27 @@ func update_animation(delta: float, is_panicking: bool) -> void:
 			l_arm_z = 0.28 + hop * 0.25
 			r_arm_z = -0.28 - hop * 0.25
 			_hat_pivot.rotation.y += delta * 11.0
+
+	# Позы глобальных событий перекрывают привычки.
+	if choreo_pose != "":
+		var choreo_clock: float = Time.get_ticks_msec() * 0.001 + _habit_phase
+		if choreo_pose == "toast":
+			var toast_wave: float = sin(choreo_clock * 3.1)
+			l_arm_x = -2.55 + toast_wave * 0.08
+			r_arm_x = -2.55 - toast_wave * 0.08
+			l_arm_z = -0.30
+			r_arm_z = 0.30
+			head_x = -0.16
+		elif choreo_pose == "umbrella_open":
+			r_arm_x = -1.50
+			r_arm_z = -0.12
+			head_x = 0.22
+		elif choreo_pose == "camera":
+			var cam_wave: float = sin(choreo_clock * 9.0)
+			l_arm_x = -1.85
+			r_arm_x = -1.85
+			l_arm_z = -0.24 + cam_wave * 0.06
+			r_arm_z = 0.24 - cam_wave * 0.06
 
 	var blend: float = clampf(delta * 12.0, 0.0, 1.0)
 	_left_arm_pivot.rotation.x = lerpf(_left_arm_pivot.rotation.x, l_arm_x, blend)

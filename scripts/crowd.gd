@@ -71,6 +71,14 @@ var _panic_timer: float = 0.0
 var _panic_origin: Vector2 = Vector2.ZERO
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
+## Хореография глобальных событий уровня («Особняк»).
+var _choreo_mode: String = ""
+var _choreo_center: Vector2 = Vector2.ZERO
+var _choreo_radius: float = 3.0
+var _choreo_pose: String = ""
+var _choreo_no_separation: bool = false
+var _choreo_clock: float = 0.0
+
 
 func _ready() -> void:
 	_rng.randomize()
@@ -103,6 +111,11 @@ func spawn_crowd(
 	_panic_speeds.clear()
 	_panic_timer = 0.0
 
+	_choreo_mode = ""
+	_choreo_pose = ""
+	_choreo_no_separation = false
+	_choreo_clock = 0.0
+
 	var total: int = maxi(count, 12)
 	var placed_positions: Array[Vector2] = []
 
@@ -133,6 +146,7 @@ func update_crowd(delta: float) -> void:
 	var dt: float = minf(delta, 0.05)
 	_panic_timer = maxf(0.0, _panic_timer - dt)
 	var panicking: bool = _panic_timer > 0.0
+	_choreo_clock += dt
 
 	_rebuild_spatial_grid()
 
@@ -177,6 +191,8 @@ func update_crowd(delta: float) -> void:
 					neighbor_count += 1
 
 		var boid_force: Vector2 = sep * 5.2
+		if _choreo_no_separation:
+			boid_force = Vector2.ZERO
 		if neighbor_count > 0:
 			var inv_n: float = 1.0 / float(neighbor_count)
 			align *= inv_n
@@ -186,7 +202,9 @@ func update_crowd(delta: float) -> void:
 				boid_force += coh * 0.30
 
 		var desired_vel: Vector2 = Vector2.ZERO
-		if panicking:
+		if _choreo_mode != "":
+			desired_vel = _choreo_desired_velocity(i, pos)
+		elif panicking:
 			_panic_step_timers[i] -= dt
 			if _panic_step_timers[i] <= 0.0:
 				_panic_step_timers[i] = _rng.randf_range(0.75, 1.65)
@@ -243,6 +261,8 @@ func update_crowd(delta: float) -> void:
 
 		var target_vel: Vector2 = desired_vel + boid_force + obs_force + border_force
 		var max_speed: float = _panic_speeds[i] if panicking else _walk_speeds[i]
+		if _choreo_mode != "":
+			max_speed = 2.1 if _choreo_mode == "toast_ring" else 3.8
 		if target_vel.length() > max_speed:
 			target_vel = target_vel.normalized() * max_speed
 
@@ -303,6 +323,67 @@ func trigger_panic(shot_pos: Vector3, duration: float = 12.5) -> void:
 
 func is_panicking() -> bool:
 	return _panic_timer > 0.0
+
+
+## Запуск хореографии глобального события: "toast_ring", "shelter" или "dance".
+func begin_choreo(mode: String, center: Vector2, radius: float, pose: String, no_separation: bool = false) -> void:
+	_choreo_mode = mode
+	_choreo_center = center
+	_choreo_radius = maxf(radius, 1.0)
+	_choreo_pose = pose
+	_choreo_no_separation = no_separation
+	_choreo_clock = 0.0
+	_panic_timer = 0.0
+	for npc: NPCScript in _npcs:
+		if is_instance_valid(npc) and npc.is_alive:
+			npc.set_choreo_pose(pose)
+
+
+func end_choreo() -> void:
+	_choreo_mode = ""
+	_choreo_pose = ""
+	_choreo_no_separation = false
+	for npc: NPCScript in _npcs:
+		if is_instance_valid(npc):
+			npc.set_choreo_pose("")
+	for i: int in range(_goal_positions.size()):
+		_goal_positions[i] = _pick_poi_goal()
+		_wait_timers[i] = _rng.randf_range(0.2, 1.0)
+
+
+func is_choreo_active() -> bool:
+	return _choreo_mode != ""
+
+
+func get_choreo_mode() -> String:
+	return _choreo_mode
+
+
+func _choreo_desired_velocity(i: int, pos: Vector2) -> Vector2:
+	var n: int = maxi(_npcs.size(), 1)
+	var slot_t: float = float(i) / float(n)
+	var target: Vector2 = _choreo_center
+	match _choreo_mode:
+		"toast_ring":
+			# Плотное кольцо у входа: слоты почти на одной окружности, NPC перекрывают друг друга.
+			var ang: float = slot_t * TAU + _choreo_clock * 0.15
+			var r: float = _choreo_radius * (0.82 + 0.30 * float((i * 7) % 5) / 4.0)
+			target = _choreo_center + Vector2(cos(ang), sin(ang)) * r
+		"shelter":
+			# Кучно под навесом: внутреннее кольцо + внешнее.
+			var ang2: float = slot_t * TAU
+			var r2: float = _choreo_radius * (0.55 + 0.45 * float((i * 3) % 4) / 3.0)
+			target = _choreo_center + Vector2(cos(ang2), sin(ang2)) * r2
+		"dance":
+			var ang3: float = slot_t * TAU
+			target = _choreo_center + Vector2(cos(ang3), sin(ang3)) * _choreo_radius
+		_:
+			return Vector2.ZERO
+	var to_target: Vector2 = target - pos
+	if to_target.length_squared() < 0.04:
+		return Vector2.ZERO
+	var speed: float = 2.1 if _choreo_mode == "toast_ring" else 3.8
+	return to_target.normalized() * speed
 
 
 func get_target_position() -> Vector3:

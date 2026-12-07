@@ -9,6 +9,13 @@ const ROUND_DURATION: float = 300.0
 const MAX_AMMO: int = 5
 const MAX_PILLS: int = 1
 
+## Пульс: базовый BPM в покое и потолок паники.
+const BASE_BPM: float = 72.0
+const MAX_BPM: float = 196.0
+## Anti-BS: максимум +32 BPM за скользящие 5 секунд от внешних событий.
+const ANTI_BS_WINDOW: float = 5.0
+const ANTI_BS_CAP: float = 32.0
+
 const TRAIT_ORDER: Array[String] = [
 	"tremor",
 	"dry_eyes",
@@ -136,6 +143,12 @@ var current_target: Dictionary = {}
 
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
+## Внешний пульс от глобальных событий уровня (под Anti-BS капом) и от действий снайпера.
+var external_bpm: float = 0.0
+var action_bpm: float = 0.0
+var _ext_window_bpm: float = 0.0
+var _ext_window_time: float = 0.0
+
 
 func _ready() -> void:
 	rng.randomize()
@@ -195,6 +208,7 @@ func reset_round() -> void:
 	panic = 0.0
 	pill_heal_remaining = 0.0
 	fail_reason = FailReason.NONE
+	reset_bpm()
 
 
 func use_pill() -> bool:
@@ -261,3 +275,53 @@ func get_tracker_interval() -> float:
 func add_panic(delta_panic: float) -> void:
 	var mult: float = 1.7 if has_trait("hypochondriac") else 1.0
 	panic = clampf(panic + delta_panic * mult, 0.0, 1.0)
+
+
+## Внешний пульс (глобальные события уровня). Единственный разрешённый путь для WorldDirector.
+## Возвращает, сколько BPM реально начислено после Anti-BS капа (+32 BPM за 5 с).
+func add_external_bpm(amount: float) -> float:
+	if amount <= 0.0:
+		return 0.0
+	if _ext_window_time <= 0.0:
+		_ext_window_time = ANTI_BS_WINDOW
+		_ext_window_bpm = 0.0
+	var allowed: float = clampf(ANTI_BS_CAP - _ext_window_bpm, 0.0, ANTI_BS_CAP)
+	var granted: float = minf(amount, allowed)
+	_ext_window_bpm += granted
+	external_bpm = clampf(external_bpm + granted, 0.0, ANTI_BS_CAP)
+	return granted
+
+
+## Пульс от личных действий снайпера. НЕ под Anti-BS капом и НЕ должен использоваться
+## глобальными событиями уровня (им разрешён только add_external_bpm).
+func add_action_bpm(amount: float) -> float:
+	var before: float = action_bpm
+	action_bpm = clampf(action_bpm + amount, 0.0, ANTI_BS_CAP * 2.0)
+	return action_bpm - before
+
+
+func update_bpm(delta: float) -> void:
+	if delta <= 0.0:
+		return
+	if _ext_window_time > 0.0:
+		_ext_window_time = maxf(_ext_window_time - delta, 0.0)
+		if _ext_window_time <= 0.0:
+			_ext_window_bpm = 0.0
+	# Пульс плавно успокаивается, чтобы события не копили BPM навсегда.
+	external_bpm = move_toward(external_bpm, 0.0, 4.0 * delta)
+	action_bpm = move_toward(action_bpm, 0.0, 8.0 * delta)
+
+
+func get_pulse_bpm() -> float:
+	return clampf(
+		BASE_BPM + panic * (MAX_BPM - BASE_BPM) + external_bpm + action_bpm,
+		BASE_BPM,
+		MAX_BPM + ANTI_BS_CAP
+	)
+
+
+func reset_bpm() -> void:
+	external_bpm = 0.0
+	action_bpm = 0.0
+	_ext_window_bpm = 0.0
+	_ext_window_time = 0.0

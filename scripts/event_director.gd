@@ -32,6 +32,10 @@ const CALL_VARIANTS: Array[Dictionary] = [
 
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
+## Ссылка на WorldDirector (глобальные события уровня) для мьютекса.
+var world_director: Node = null
+var _qte_timeout: float = 4.0
+
 var _active_id: String = ""
 var _last_random_id: String = ""
 var _next_candidate: String = "fly"
@@ -151,6 +155,30 @@ func is_event_key(keycode: Key) -> bool:
 	return false
 
 
+## Есть ли сейчас активное событие (для мьютекса с WorldDirector).
+func has_active_event() -> bool:
+	return _active_id != ""
+
+
+func _world_locked() -> bool:
+	return world_director != null and bool(world_director.call("is_running"))
+
+
+## WorldDirector просит QTE у снайпера после буфера 2.5-3 с.
+func request_world_qte(prompt: String, timeout: float = 4.0) -> bool:
+	if _active_id != "":
+		return false
+	_qte_timeout = maxf(timeout, 1.0)
+	_start_event("world_qte", null)
+	_action_text = prompt
+	return true
+
+
+func cancel_world_qte() -> void:
+	if _active_id == "world_qte":
+		_clear_active_event(null)
+
+
 func handle_key(keycode: Key, sniper_rig: Node) -> bool:
 	if _active_id == "":
 		return false
@@ -194,6 +222,10 @@ func handle_action_key(sniper_rig: Node) -> void:
 			_play_sfx("smoke", -2.0)
 			_reduce_panic(0.15)
 			_smoke_overlay_timer = 6.0
+			_clear_active_event(sniper_rig)
+		"world_qte":
+			_play_sfx("ui_click", -1.0, 1.15)
+			_reduce_panic(0.06)
 			_clear_active_event(sniper_rig)
 
 
@@ -275,6 +307,11 @@ func _update_post_effects(delta: float) -> void:
 
 
 func _dispatch_next_event(sniper_rig: Node) -> void:
+	# Мьютекс: пока идёт глобальное событие уровня, личные события снайпера не стартуют.
+	if _world_locked():
+		_cooldown = maxf(_cooldown, 1.0)
+		return
+
 	if _smoke_due and _has_trait("smoker"):
 		_smoke_due = false
 		_smoke_cooldown = 120.0
@@ -354,6 +391,8 @@ func _start_event(event_id: String, sniper_rig: Node) -> void:
 			_action_text = "Моргнуть"
 		"smoke_break":
 			_action_text = "Перекур!"
+		"world_qte":
+			_action_text = "Не шевелись!"
 
 
 func _update_active_event(delta: float, sniper_rig: Node) -> void:
@@ -428,6 +467,12 @@ func _update_active_event(delta: float, sniper_rig: Node) -> void:
 				_action_text = "СРОЧНО ПЕРЕКУРИТЬ!"
 				_add_panic(0.028 * delta)
 				_set_rig_extra_tremor(sniper_rig, clampf((_event_elapsed - 12.0) * 0.10, 0.0, 1.2))
+		"world_qte":
+			_set_rig_insect_3d(sniper_rig, "", Vector2.ZERO, 0.0)
+			if _event_elapsed > _qte_timeout:
+				_play_sfx("miss", -3.0)
+				_add_panic(0.08)
+				_clear_active_event(sniper_rig)
 
 
 func _update_phone_call(delta: float, sniper_rig: Node) -> void:

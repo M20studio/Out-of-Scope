@@ -305,7 +305,7 @@ func update_hud(
 
 	# Пульс / Паника
 	var p: float = clampf(float(gs.get("panic")), 0.0, 1.0)
-	var bpm: int = int(lerpf(72.0, 196.0, p))
+	var bpm: int = int(gs.call("get_pulse_bpm"))
 	_panic_lbl.text = "ПУЛЬС / ПАНИКА: %d BPM" % bpm
 	var bar_w: float = maxf(_panic_bg.size.x, _panic_bg.custom_minimum_size.x)
 	_panic_fill.size.x = bar_w * p

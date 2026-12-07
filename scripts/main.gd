@@ -9,11 +9,15 @@ const GS = preload("res://scripts/game_state.gd")
 @onready var crowd: Node3D = $Crowd
 @onready var sniper_rig: Node3D = $SniperRig
 @onready var event_director: Node = $EventDirector
+@onready var world_director: Node = $WorldDirector
 @onready var hud: CanvasLayer = $Hud
 
 var _tracker_cooldown: float = 30.0
 var _heartbeat_timer: float = 0.0
 var _selftest_mode: bool = false
+
+## Сбитые игроком пропы уровня («Особняк»): зонт, гирлянды, клапан фонтана.
+var cleared_flags: Dictionary = {}
 
 
 func _gs() -> Node:
@@ -38,6 +42,12 @@ func _ready() -> void:
 	hud.retry_clicked.connect(_on_retry_clicked)
 	hud.back_to_menu_clicked.connect(_on_back_to_menu_clicked)
 	hud.quit_clicked.connect(_on_quit_clicked)
+
+	# Event Director: глобальные события уровня «Особняк» + мьютекс со снайперским директором.
+	world_director.setup(crowd, mansion, event_director, self)
+	event_director.world_director = world_director
+	world_director.event_started.connect(_on_world_event_started)
+	world_director.event_blocked.connect(_on_world_event_blocked)
 
 	_enter_screen(GS.Screen.MENU)
 
@@ -109,8 +119,12 @@ func _process_playing(delta: float) -> void:
 		return
 
 	var hold_breath: bool = Input.is_key_pressed(KEY_SPACE) and not _selftest_mode
+	# Shot-Lock на Space: во время задержки дыхания прицел не дёргаем мышью.
+	sniper_rig.set_shot_lock(hold_breath)
 	sniper_rig.update_aim(delta, hold_breath)
 	event_director.update_events(delta, sniper_rig)
+	world_director.update_world(delta)
+	gs.call("update_bpm", delta)
 	if float(gs.get("panic")) < 1.0:
 		var is_calm: bool = (
 			String(event_director.get("_active_id")) == ""
@@ -155,6 +169,38 @@ func _ping_tracker() -> void:
 	_play_sfx("tracker_ping", -3.0, 1.0)
 
 
+## Сбит ли проп уровня заранее (проверяется WorldDirector перед запуском событий).
+func is_prop_cleared(prop_id: String) -> bool:
+	return bool(cleared_flags.get(prop_id, false))
+
+
+func _on_prop_shot(prop_id: String, _world_pos: Vector3) -> void:
+	if is_prop_cleared(prop_id):
+		return
+	cleared_flags[prop_id] = true
+	mansion.break_prop(prop_id)
+	_play_sfx("hit_civ", -3.0, 1.25)
+	var messages: Dictionary = {
+		"umbrella": "ЗОНТ-СТОЙКА РАЗБИТА! Гостям нечем прикрыться от поливалок!",
+		"garlands": "ГИРЛЯНДЫ СБИТЫ! Праздничные искры погасли!",
+		"fountain_valve": "КЛАПАН ФОНТАНА СОРВАН! Поливалки не запустятся!",
+	}
+	hud.show_toast(String(messages.get(prop_id, "ПРОП СБИТ!")))
+
+
+func _on_world_event_started(event_id: String) -> void:
+	var titles: Dictionary = {
+		"owner_out": "СОБЫТИЕ: ВЛАДЕЛЕЦ ВЫШЕЛ! Толпа собирается у входа!",
+		"sprinklers": "СОБЫТИЕ: ПОЛИВАЛКИ ГАЗОНА! Все под навес!",
+		"paparazzi": "СОБЫТИЕ: ПАПАРАЦЦИ И ПРОЖЕКТОРЫ! Вспышки у танцпола!",
+	}
+	hud.show_toast(String(titles.get(event_id, "ГЛОБАЛЬНОЕ СОБЫТИЕ!")))
+
+
+func _on_world_event_blocked(_event_id: String, reason: String) -> void:
+	hud.show_toast(reason)
+
+
 func _fire_shot() -> void:
 	var gs: Node = _gs()
 	if gs == null or int(gs.get("ammo")) <= 0:
@@ -171,10 +217,16 @@ func _fire_shot() -> void:
 	var dir: Vector3 = ray["dir"]
 
 	var wall_dist: float = mansion.raycast_world_obstruction(origin, dir, 400.0)
-	var hit_res: Dictionary = crowd.raycast_npcs(origin, dir, wall_dist)
-	var shot_world_pos: Vector3 = origin + dir * minf(wall_dist, 65.0)
+	var prop_res: Dictionary = mansion.raycast_prop(origin, dir, wall_dist)
+	var shot_dist: float = wall_dist
+	if bool(prop_res.get("hit", false)):
+		shot_dist = float(prop_res["dist"])
+	var hit_res: Dictionary = crowd.raycast_npcs(origin, dir, shot_dist)
+	var shot_world_pos: Vector3 = origin + dir * minf(shot_dist, 65.0)
 	if bool(hit_res.get("hit", false)):
 		shot_world_pos = hit_res["hit_pos"]
+	elif bool(prop_res.get("hit", false)):
+		shot_world_pos = prop_res["pos"]
 
 	var panic_dur: float = rng.randf_range(10.0, 15.0)
 	crowd.trigger_panic(shot_world_pos, panic_dur)
@@ -202,6 +254,8 @@ func _fire_shot() -> void:
 			_play_sfx("hit_civ", 0.0, 1.0)
 			sniper_rig.trigger_panic_attack()
 			hud.show_toast("НЕ ТОТ! ПАНИЧЕСКАЯ АТАКА! (Тряска усилилась!)")
+	elif bool(prop_res.get("hit", false)):
+		_on_prop_shot(String(prop_res["prop_id"]), prop_res["pos"] as Vector3)
 	else:
 		_play_sfx("miss", -2.0, 1.0)
 		gs.call("add_panic", 0.08)
@@ -257,6 +311,9 @@ func _start_new_round() -> void:
 		return
 	gs.call("reset_round")
 	event_director.reset()
+	world_director.reset()
+	cleared_flags.clear()
+	mansion.respawn_props()
 	mansion.hide_tracker_ping()
 	crowd.spawn_crowd(gs.get("current_target") as Dictionary, 48, mansion.obstacles, mansion.poi_list)
 	_tracker_cooldown = float(gs.call("get_tracker_interval"))
@@ -319,6 +376,11 @@ func _on_back_to_menu_clicked() -> void:
 
 func _on_quit_clicked() -> void:
 	get_tree().quit()
+
+
+func run_selftest() -> void:
+	_selftest_mode = true
+	_run_selftest()
 
 
 func _run_selftest() -> void:
@@ -397,6 +459,114 @@ func _run_selftest() -> void:
 	_enter_screen(GS.Screen.SUCCESS)
 	_on_next_target_clicked()
 	if pill_ok and int(gs.get("pills")) == 0 and panic_immediate > 0.70 and panic_after_heal < 0.30 and int(gs.get("money")) > old_money and int(gs.get("screen")) == GS.Screen.WANTED:
+		passed += 1
+
+	# Test 8: Anti-BS cap - external BPM limits to +32 per 5 s window, action BPM is separate
+	total += 1
+	gs.call("reset_bpm")
+	var ext_a: float = float(gs.call("add_external_bpm", 100.0))
+	var ext_b: float = float(gs.call("add_external_bpm", 10.0))
+	var act_a: float = float(gs.call("add_action_bpm", 5.0))
+	gs.call("update_bpm", 5.1)
+	var ext_c: float = float(gs.call("add_external_bpm", 10.0))
+	if is_equal_approx(ext_a, 32.0) and is_equal_approx(ext_b, 0.0) and act_a > 0.0 and is_equal_approx(ext_c, 10.0):
+		passed += 1
+
+	# Test 9: Mutex - a running world event blocks sniper events
+	total += 1
+	_start_new_round()
+	var world_started: bool = bool(world_director.call("try_start", "owner_out"))
+	event_director.call("_dispatch_next_event", sniper_rig)
+	var sniper_blocked: bool = not bool(event_director.call("has_active_event"))
+	if world_started and sniper_blocked:
+		passed += 1
+
+	# Test 10: Buffer 2.5-3 s before the sniper QTE
+	total += 1
+	world_director.call("update_world", 2.0)
+	var no_qte_yet: bool = not bool(event_director.call("has_active_event"))
+	world_director.call("update_world", 1.1)
+	var qte_now: bool = String(event_director.get("_active_id")) == "world_qte"
+	if no_qte_yet and qte_now:
+		passed += 1
+
+	# Test 11: "Owner out" choreography - dense toast ring, overlapping allowed
+	total += 1
+	var toast_mode: String = String(crowd.call("get_choreo_mode"))
+	var npc0: Node = (crowd.get("_npcs") as Array)[0] as Node
+	var toast_pose: String = String(npc0.get("choreo_pose"))
+	var no_sep: bool = bool(crowd.get("_choreo_no_separation"))
+	if toast_mode == "toast_ring" and toast_pose == "toast" and no_sep:
+		passed += 1
+
+	# Test 12: Event ends cleanly - choreography cleared together with the QTE
+	total += 1
+	world_director.call("update_world", 9.5)
+	var choreo_cleared: bool = not bool(crowd.call("is_choreo_active"))
+	var qte_cleared: bool = not bool(event_director.call("has_active_event"))
+	if choreo_cleared and qte_cleared:
+		passed += 1
+
+	# Test 13: Main.cleared_flags - a shot-down fountain valve blocks "sprinklers"
+	total += 1
+	cleared_flags["fountain_valve"] = true
+	var sprinklers_blocked: bool = not bool(world_director.call("try_start", "sprinklers"))
+	cleared_flags.erase("fountain_valve")
+	if sprinklers_blocked:
+		passed += 1
+
+	# Test 14: "Sprinklers" choreography - shelter under the awning, umbrellas open, water on
+	total += 1
+	var sprinklers_started: bool = bool(world_director.call("try_start", "sprinklers"))
+	world_director.call("update_world", 3.1)
+	var shelter_mode: String = String(crowd.call("get_choreo_mode"))
+	var npc1: Node = (crowd.get("_npcs") as Array)[1] as Node
+	var umbrella_pivot: Node3D = npc1.get_node_or_null("BodyPivot/TorsoPivot/RightArmPivot/UmbrellaPivot") as Node3D
+	var umbrella_open: bool = umbrella_pivot != null and umbrella_pivot.visible
+	var water_on: bool = bool(mansion.call("are_sprinklers_active"))
+	if sprinklers_started and shelter_mode == "shelter" and umbrella_open and water_on:
+		passed += 1
+
+	# Test 15: "Paparazzi" - local flashes capped (no strobe), event ends with lights off
+	total += 1
+	world_director.call("update_world", 9.5)
+	var paps_started: bool = bool(world_director.call("try_start", "paparazzi"))
+	var max_flashes: int = 0
+	for _f: int in range(40):
+		world_director.call("update_world", 0.1)
+		max_flashes = maxi(max_flashes, int(mansion.call("get_active_flash_count")))
+	var paps_active: bool = bool(mansion.call("is_paparazzi_active"))
+	world_director.call("force_stop")
+	var flashes_off: bool = int(mansion.call("get_active_flash_count")) == 0
+	if paps_started and paps_active and max_flashes <= 2 and flashes_off:
+		passed += 1
+
+	# Test 16: Shot-Lock on Space - mouse aim frozen while locked, works after unlock
+	total += 1
+	_start_new_round()
+	var yaw_before: float = float(sniper_rig.get("_aim_yaw_deg"))
+	sniper_rig.call("set_shot_lock", true)
+	var motion: InputEventMouseMotion = InputEventMouseMotion.new()
+	motion.relative = Vector2(120.0, 40.0)
+	sniper_rig.call("handle_input_event", motion)
+	var yaw_locked: float = float(sniper_rig.get("_aim_yaw_deg"))
+	sniper_rig.call("set_shot_lock", false)
+	sniper_rig.call("handle_input_event", motion)
+	var yaw_after: float = float(sniper_rig.get("_aim_yaw_deg"))
+	if is_equal_approx(yaw_before, yaw_locked) and not is_equal_approx(yaw_locked, yaw_after):
+		passed += 1
+
+	# Test 17: Prop raycast + cleared_flags flow (umbrella stand is shootable)
+	total += 1
+	var prop_body: Node3D = mansion.shootable_props.get("umbrella") as Node3D
+	var prop_hit_id: String = ""
+	if prop_body != null:
+		var prop_origin: Vector3 = prop_body.global_position + Vector3(0.0, 1.4, 8.0)
+		var prop_res: Dictionary = mansion.call("raycast_prop", prop_origin, Vector3(0.0, 0.0, -1.0), 30.0)
+		prop_hit_id = String(prop_res.get("prop_id", ""))
+		_on_prop_shot(prop_hit_id, prop_res.get("pos", Vector3.ZERO) as Vector3)
+	var prop_flagged: bool = bool(call("is_prop_cleared", "umbrella")) and not mansion.shootable_props.has("umbrella")
+	if prop_hit_id == "umbrella" and prop_flagged:
 		passed += 1
 
 	print("SELFTEST: %d/%d PASS" % [passed, total])

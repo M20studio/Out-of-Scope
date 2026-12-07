@@ -76,6 +76,10 @@ func _bake_all_clips() -> void:
 	_clips["smoke"] = _bake_smoke()
 	_clips["heart_attack"] = _bake_heart_attack()
 	_clips["ui_click"] = _bake_ui_click()
+	_clips["crowd_cheer"] = _bake_crowd_cheer()
+	_clips["sprinkler"] = _bake_sprinkler()
+	_clips["camera_flash"] = _bake_camera_flash()
+	_clips["tracker_noise"] = _bake_tracker_noise()
 
 
 func _make_wav(samples: PackedFloat32Array) -> AudioStreamWAV:
@@ -350,4 +354,76 @@ func _bake_ui_click() -> AudioStreamWAV:
 		var tone: float = sin(TAU * 1450.0 * t) * exp(-t * 85.0) * 0.55
 		var snap: float = _rng.randf_range(-1.0, 1.0) * exp(-t * 140.0) * 0.25
 		samples[i] = tone + snap
+	return _make_wav(samples)
+
+
+func _bake_crowd_cheer() -> AudioStreamWAV:
+	# Гул толпы + всплеск радости: шумовые голоса с формантами.
+	var dur: float = 1.1
+	var count: int = int(dur * float(MIX_RATE))
+	var samples: PackedFloat32Array = PackedFloat32Array()
+	samples.resize(count)
+	var voices: Array[float] = [0.0, 0.0, 0.0]
+	for i: int in range(count):
+		var t: float = float(i) / float(MIX_RATE)
+		var u: float = clampf(t / dur, 0.0, 1.0)
+		var env: float = sin(PI * u) * (1.0 - 0.3 * u)
+		var sum: float = 0.0
+		for v: int in range(3):
+			var f: float = 180.0 + float(v) * 55.0 + sin(TAU * (1.7 + float(v) * 0.6) * t) * 22.0
+			voices[v] += TAU * f / float(MIX_RATE)
+			sum += sin(voices[v]) * 0.5 + sin(voices[v] * 2.0) * 0.2
+		var roar: float = _rng.randf_range(-1.0, 1.0) * 0.18
+		samples[i] = clampf((sum * 0.22 + roar) * env, -1.0, 1.0)
+	return _make_wav(samples)
+
+
+func _bake_sprinkler() -> AudioStreamWAV:
+	# Вода: шум с быстрой амплитудной модуляцией капель.
+	var dur: float = 0.8
+	var count: int = int(dur * float(MIX_RATE))
+	var samples: PackedFloat32Array = PackedFloat32Array()
+	samples.resize(count)
+	var prev: float = 0.0
+	for i: int in range(count):
+		var t: float = float(i) / float(MIX_RATE)
+		var u: float = clampf(t / dur, 0.0, 1.0)
+		var env: float = sin(PI * u)
+		var white: float = _rng.randf_range(-1.0, 1.0)
+		prev = lerpf(prev, white, 0.35)
+		var hiss: float = white - prev
+		var drops: float = 0.55 + 0.45 * sin(TAU * 23.0 * t + sin(TAU * 5.0 * t))
+		samples[i] = clampf(hiss * drops * env * 0.5, -1.0, 1.0)
+	return _make_wav(samples)
+
+
+func _bake_camera_flash() -> AudioStreamWAV:
+	# Щелчок затвора + короткий высокий «чик» вспышки.
+	var dur: float = 0.14
+	var count: int = int(dur * float(MIX_RATE))
+	var samples: PackedFloat32Array = PackedFloat32Array()
+	samples.resize(count)
+	for i: int in range(count):
+		var t: float = float(i) / float(MIX_RATE)
+		var click: float = _rng.randf_range(-1.0, 1.0) * exp(-t * 90.0) * 0.6
+		var chirp: float = sin(TAU * lerpf(2400.0, 900.0, clampf(t / 0.06, 0.0, 1.0)) * t) * exp(-t * 26.0) * 0.35
+		samples[i] = clampf(click + chirp, -1.0, 1.0)
+	return _make_wav(samples)
+
+
+func _bake_tracker_noise() -> AudioStreamWAV:
+	# Глитч-помеха трекера: искажённый пинг + рваный шум.
+	var dur: float = 0.42
+	var count: int = int(dur * float(MIX_RATE))
+	var samples: PackedFloat32Array = PackedFloat32Array()
+	samples.resize(count)
+	var phase: float = 0.0
+	for i: int in range(count):
+		var t: float = float(i) / float(MIX_RATE)
+		var u: float = clampf(t / dur, 0.0, 1.0)
+		var gate: float = 1.0 if fmod(t * 17.0, 1.0) < 0.55 else 0.15
+		phase += TAU * lerpf(1760.0, 420.0, u) / float(MIX_RATE)
+		var ping: float = sin(phase) * exp(-t * 9.0) * 0.45
+		var noise: float = _rng.randf_range(-1.0, 1.0) * exp(-t * 5.0) * 0.3
+		samples[i] = clampf((ping + noise) * gate, -1.0, 1.0)
 	return _make_wav(samples)

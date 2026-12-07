@@ -1,10 +1,24 @@
 extends Node3D
 ## Логика двора Особняка (вся 3D-геометрия, коллизии, фон и эффекты живут физически в scenes/mansion.tscn).
 
+signal prop_shot(prop_id: String)
+
 const ARENA_HALF: float = 22.0
+## Якорь «танцпола» для события с папарацци.
+const DANCE_FLOOR_POS: Vector3 = Vector3(0.0, 0.0, 5.2)
 
 var obstacles: Array[Dictionary] = []
 var poi_list: Array[Vector3] = []
+
+## Съёмные пропы уровня: id -> StaticBody3D. Если проп сбит, id попадает в Main.cleared_flags.
+var shootable_props: Dictionary = {}
+
+var _flash_lights: Array[OmniLight3D] = []
+var _flash_energy: Array[float] = []
+var _flash_cooldown: float = 0.0
+var _paparazzi_time: float = 0.0
+var _paparazzi_rng: RandomNumberGenerator = RandomNumberGenerator.new()
+var _sprinkler_particles: CPUParticles3D = null
 
 @onready var _tracker_ring: MeshInstance3D = $TrackerRing
 @onready var _tracker_disc: MeshInstance3D = $TrackerRing/TrackerDisc
@@ -17,6 +31,9 @@ var _pulse_time: float = 0.0
 
 func _ready() -> void:
 	_init_navigation_data()
+	_spawn_level_props()
+	_create_flash_lights()
+	_create_sprinklers()
 	if _tracker_ring != null:
 		var base_ring_mat: Material = _tracker_ring.material_override
 		if base_ring_mat is StandardMaterial3D:
@@ -143,3 +160,281 @@ func _init_navigation_data() -> void:
 		Vector3(-12.5, 0.0, 1.5),
 		Vector3(13.5, 0.0, 1.5),
 	]
+
+
+## --- Пропы уровня, сбиваемые снайпером (Main.cleared_flags) ---
+
+func _spawn_level_props() -> void:
+	shootable_props.clear()
+	# Зонт-стойка у беседки: сбит -> NPC не раскрывают зонты в «Поливалках».
+	_spawn_prop(
+		"umbrella",
+		Vector3(12.0, 0.0, 13.2),
+		_make_umbrella_prop_mesh(),
+		Vector3(1.3, 2.9, 1.3),
+		Vector3(0.0, 1.45, 0.0)
+	)
+	# Гирлянды между фонарями: сбиты -> «Владелец вышел!» без искр и светомузыки.
+	_spawn_prop(
+		"garlands",
+		Vector3(0.0, 3.0, 6.2),
+		_make_garland_prop_mesh(),
+		Vector3(7.6, 0.7, 0.7),
+		Vector3.ZERO
+	)
+	# Клапан фонтана: сбит -> «Поливалки газона» не запускаются (нет давления).
+	_spawn_prop(
+		"fountain_valve",
+		Vector3(0.0, 0.9, 3.55),
+		_make_valve_prop_mesh(),
+		Vector3(0.6, 0.6, 0.6),
+		Vector3.ZERO
+	)
+
+
+func _spawn_prop(id: String, pos: Vector3, mesh: Mesh, shape_size: Vector3, shape_offset: Vector3) -> void:
+	var body: StaticBody3D = StaticBody3D.new()
+	body.name = "Prop_" + id
+	body.position = pos
+	body.set_meta("prop_id", id)
+
+	var mi: MeshInstance3D = MeshInstance3D.new()
+	mi.name = "Mesh"
+	mi.mesh = mesh
+	body.add_child(mi)
+
+	var col: CollisionShape3D = CollisionShape3D.new()
+	var box: BoxShape3D = BoxShape3D.new()
+	box.size = shape_size
+	col.shape = box
+	col.position = shape_offset
+	body.add_child(col)
+
+	add_child(body)
+	shootable_props[id] = body
+
+
+func _make_mat(color: Color, roughness: float = 0.7, metallic: float = 0.0) -> StandardMaterial3D:
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.albedo_color = color
+	mat.roughness = roughness
+	mat.metallic = metallic
+	return mat
+
+
+func _make_umbrella_prop_mesh() -> ArrayMesh:
+	# Стойка + раскрытый зонт (плоская сфера сверху).
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var pole := CylinderMesh.new()
+	pole.top_radius = 0.05
+	pole.bottom_radius = 0.05
+	pole.height = 2.7
+	pole.radial_segments = 8
+	var canopy := SphereMesh.new()
+	canopy.radius = 0.95
+	canopy.height = 0.5
+	canopy.radial_segments = 16
+	canopy.rings = 8
+	var pole_xf: Transform3D = Transform3D(Basis.IDENTITY, Vector3(0.0, 1.35, 0.0))
+	var canopy_xf: Transform3D = Transform3D(Basis.IDENTITY, Vector3(0.0, 2.75, 0.0))
+	st.append_from(pole, 0, pole_xf)
+	st.append_from(canopy, 0, canopy_xf)
+	st.generate_normals()
+	var arr_mesh: ArrayMesh = st.commit()
+	arr_mesh.surface_set_material(0, _make_mat(Color(0.86, 0.22, 0.52), 0.6))
+	return arr_mesh
+
+
+func _make_garland_prop_mesh() -> ArrayMesh:
+	# Провисающая нить с лампочками между фонарями.
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var bulb := SphereMesh.new()
+	bulb.radius = 0.09
+	bulb.height = 0.18
+	bulb.radial_segments = 8
+	bulb.rings = 4
+	var colors: Array[Color] = [
+		Color(1.0, 0.85, 0.30), Color(1.0, 0.35, 0.35), Color(0.35, 0.75, 1.0),
+	]
+	var count: int = 13
+	for i: int in range(count):
+		var u: float = float(i) / float(count - 1)
+		var x: float = lerpf(-3.6, 3.6, u)
+		var y: float = 3.0 - sin(PI * u) * 0.45
+		var xf: Transform3D = Transform3D(Basis.IDENTITY, Vector3(x, y, 0.0))
+		st.append_from(bulb, 0, xf)
+	st.generate_normals()
+	var arr_mesh: ArrayMesh = st.commit()
+	arr_mesh.surface_set_material(0, _make_mat(colors[0], 0.4, 0.2))
+	return arr_mesh
+
+
+func _make_valve_prop_mesh() -> ArrayMesh:
+	# Красный вентиль-колесо на борту фонтана.
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var wheel := CylinderMesh.new()
+	wheel.top_radius = 0.28
+	wheel.bottom_radius = 0.28
+	wheel.height = 0.10
+	wheel.radial_segments = 12
+	var hub := CylinderMesh.new()
+	hub.top_radius = 0.08
+	hub.bottom_radius = 0.08
+	hub.height = 0.30
+	hub.radial_segments = 8
+	st.append_from(wheel, 0, Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0.0, 0.0, 0.0)))
+	st.append_from(hub, 0, Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, 0.0)))
+	st.generate_normals()
+	var arr_mesh: ArrayMesh = st.commit()
+	arr_mesh.surface_set_material(0, _make_mat(Color(0.86, 0.16, 0.14), 0.5, 0.3))
+	return arr_mesh
+
+
+func raycast_prop(ray_origin: Vector3, ray_dir: Vector3, max_dist: float) -> Dictionary:
+	if max_dist <= 0.0 or ray_dir.length_squared() <= 0.000001 or not is_inside_tree():
+		return {"hit": false, "prop_id": "", "dist": max_dist, "pos": ray_origin}
+	var world: World3D = get_world_3d()
+	if world == null or world.direct_space_state == null:
+		return {"hit": false, "prop_id": "", "dist": max_dist, "pos": ray_origin}
+	var dir: Vector3 = ray_dir.normalized()
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+		ray_origin, ray_origin + dir * max_dist, 1
+	)
+	query.collide_with_areas = false
+	query.collide_with_bodies = true
+	var result: Dictionary = world.direct_space_state.intersect_ray(query)
+	if result.is_empty():
+		return {"hit": false, "prop_id": "", "dist": max_dist, "pos": ray_origin}
+	var collider: Object = result.get("collider")
+	if collider == null or not (collider as Node).has_meta("prop_id"):
+		return {"hit": false, "prop_id": "", "dist": max_dist, "pos": ray_origin}
+	var hit_pos: Vector3 = result["position"] as Vector3
+	return {
+		"hit": true,
+		"prop_id": String((collider as Node).get_meta("prop_id")),
+		"dist": ray_origin.distance_to(hit_pos),
+		"pos": hit_pos,
+	}
+
+
+func break_prop(prop_id: String) -> bool:
+	if not shootable_props.has(prop_id):
+		return false
+	var body: StaticBody3D = shootable_props[prop_id] as StaticBody3D
+	shootable_props.erase(prop_id)
+	if is_instance_valid(body):
+		body.visible = false
+		body.process_mode = Node.PROCESS_MODE_DISABLED
+		body.collision_layer = 0
+		body.collision_mask = 0
+	prop_shot.emit(prop_id)
+	return true
+
+
+func respawn_props() -> void:
+	for id: String in shootable_props.keys():
+		var body: Node = shootable_props[id] as Node
+		if is_instance_valid(body):
+			body.queue_free()
+	shootable_props.clear()
+	_spawn_level_props()
+
+
+## --- Папарацци: локальные вспышки без опасного стробоскопа ---
+
+func _create_flash_lights() -> void:
+	_paparazzi_rng.randomize()
+	for i: int in range(2):
+		var light: OmniLight3D = OmniLight3D.new()
+		light.name = "PaparazziFlash_%d" % i
+		light.light_energy = 0.0
+		light.omni_range = 7.0
+		light.light_color = Color(1.0, 0.98, 0.92)
+		light.visible = false
+		add_child(light)
+		_flash_lights.append(light)
+		_flash_energy.append(0.0)
+
+
+func start_paparazzi(duration: float) -> void:
+	_paparazzi_time = maxf(duration, 0.5)
+	_flash_cooldown = 0.0
+
+
+func stop_paparazzi() -> void:
+	_paparazzi_time = 0.0
+	for i: int in range(_flash_lights.size()):
+		_flash_energy[i] = 0.0
+		_flash_lights[i].visible = false
+		_flash_lights[i].light_energy = 0.0
+
+
+func is_paparazzi_active() -> bool:
+	return _paparazzi_time > 0.0
+
+
+func get_active_flash_count() -> int:
+	var count: int = 0
+	for i: int in range(_flash_lights.size()):
+		if _flash_lights[i].visible and _flash_energy[i] > 0.02:
+			count += 1
+	return count
+
+
+func _update_flashes(delta: float) -> void:
+	if _paparazzi_time > 0.0:
+		_paparazzi_time = maxf(_paparazzi_time - delta, 0.0)
+		_flash_cooldown -= delta
+		# Не чаще одной вспышки в 0.5-0.9 с на источник: никакого стробоскопа.
+		if _flash_cooldown <= 0.0:
+			var idx: int = _paparazzi_rng.randi_range(0, _flash_lights.size() - 1)
+			if _flash_energy[idx] <= 0.05:
+				var offset: Vector3 = Vector3(
+					_paparazzi_rng.randf_range(-4.0, 4.0),
+					_paparazzi_rng.randf_range(1.4, 2.6),
+					_paparazzi_rng.randf_range(-4.0, 4.0)
+				)
+				_flash_lights[idx].position = DANCE_FLOOR_POS + offset
+				_flash_energy[idx] = 1.6
+				_flash_cooldown = _paparazzi_rng.randf_range(0.5, 0.9)
+	for i: int in range(_flash_lights.size()):
+		if _flash_energy[i] > 0.0:
+			_flash_energy[i] = maxf(_flash_energy[i] - delta * 6.5, 0.0)
+			_flash_lights[i].light_energy = _flash_energy[i]
+			_flash_lights[i].visible = _flash_energy[i] > 0.02
+		elif _flash_lights[i].visible:
+			_flash_lights[i].visible = false
+			_flash_lights[i].light_energy = 0.0
+
+
+## --- Поливалки газона ---
+
+func _create_sprinklers() -> void:
+	_sprinkler_particles = CPUParticles3D.new()
+	_sprinkler_particles.name = "SprinklerSpray"
+	_sprinkler_particles.position = Vector3(0.0, 3.4, 0.0)
+	_sprinkler_particles.emitting = false
+	_sprinkler_particles.amount = 42
+	_sprinkler_particles.lifetime = 1.4
+	_sprinkler_particles.direction = Vector3.UP
+	_sprinkler_particles.spread = 38.0
+	_sprinkler_particles.initial_velocity_min = 2.0
+	_sprinkler_particles.initial_velocity_max = 4.6
+	_sprinkler_particles.gravity = Vector3(0.0, -9.8, 0.0)
+	_sprinkler_particles.scale_amount_min = 0.04
+	_sprinkler_particles.scale_amount_max = 0.09
+	_sprinkler_particles.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	_sprinkler_particles.emission_sphere_radius = 0.35
+	add_child(_sprinkler_particles)
+
+
+func set_sprinklers(active: bool) -> void:
+	if _sprinkler_particles != null:
+		_sprinkler_particles.emitting = active
+
+
+func are_sprinklers_active() -> bool:
+	return _sprinkler_particles != null and _sprinkler_particles.emitting
