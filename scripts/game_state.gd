@@ -5,6 +5,8 @@ enum Mode { RANDOM, SANDBOX }
 enum Screen { MENU, MODE_SELECT, SANDBOX_SETUP, WANTED, PLAYING, SUCCESS, GAME_OVER }
 enum FailReason { NONE, NO_AMMO, TIME_UP, HEART_ATTACK }
 
+signal settings_changed
+
 const ROUND_DURATION: float = 300.0
 const MAX_AMMO: int = 5
 const MAX_PILLS: int = 1
@@ -117,8 +119,8 @@ const HABIT_OPTIONS: Array[Dictionary] = [
 	{
 		"id": "umbrella",
 		"accessory": "umbrella",
-		"acc_name": "розовый трость-зонт",
-		"text": "Ходит с раскрытым розовым зонтом даже в солнце.",
+		"acc_name": "трость-зонт",
+		"text": "Всегда ходит под зонтом, даже в солнце.",
 	},
 	{
 		"id": "dances",
@@ -134,10 +136,35 @@ const HABIT_OPTIONS: Array[Dictionary] = [
 	},
 ]
 
+const SETTINGS_PATH: String = "user://settings.cfg"
+
+const UMBRELLA_COLORS: Array[Dictionary] = [
+	{"name": "чёрный", "prep": "чёрным", "color": Color(0.14, 0.14, 0.16)},
+	{"name": "жёлтый", "prep": "жёлтым", "color": Color(0.95, 0.78, 0.12)},
+	{"name": "синий", "prep": "синим", "color": Color(0.18, 0.42, 0.85)},
+	{"name": "зелёный", "prep": "зелёным", "color": Color(0.14, 0.62, 0.30)},
+	{"name": "красный", "prep": "красным", "color": Color(0.84, 0.18, 0.18)},
+	{"name": "фиолетовый", "prep": "фиолетовым", "color": Color(0.56, 0.22, 0.78)},
+]
+
+const PROFESSIONS: Array[String] = [
+	"дегустатор трюфелей",
+	"коллекционер ложек",
+	"бывший бухгалтер мафии",
+	"эксперт по диванам",
+	"почётный суетолог",
+	"мастер спорта по домино",
+	"владелец трёх голубей",
+	"критик фуршетов",
+]
+
 var screen: Screen = Screen.MENU
 var mode: Mode = Mode.RANDOM
 var selected_location: String = "random"
 var active_location: String = "mansion"
+var window_mode: int = 0
+var music_volume: float = 70.0
+var shadows_enabled: bool = true
 var enabled_traits: Dictionary = {
 	"tremor": true,
 	"dry_eyes": true,
@@ -166,7 +193,60 @@ var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 func _ready() -> void:
 	rng.randomize()
+	load_settings()
 	generate_next_target()
+
+
+func load_settings() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load(SETTINGS_PATH) == OK:
+		window_mode = clampi(int(cfg.get_value("display", "window_mode", 0)), 0, 2)
+		music_volume = clampf(float(cfg.get_value("audio", "music_volume", 70.0)), 0.0, 100.0)
+		shadows_enabled = bool(cfg.get_value("display", "shadows_enabled", true))
+	if not DisplayServer.get_name().begins_with("headless"):
+		apply_window_mode(window_mode, false)
+	set_music_volume(music_volume, false)
+
+
+func save_settings() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("display", "window_mode", window_mode)
+	cfg.set_value("display", "shadows_enabled", shadows_enabled)
+	cfg.set_value("audio", "music_volume", music_volume)
+	cfg.save(SETTINGS_PATH)
+
+
+func apply_window_mode(mode_idx: int, persist: bool = true) -> void:
+	window_mode = clampi(mode_idx, 0, 2)
+	if not DisplayServer.get_name().begins_with("headless"):
+		match window_mode:
+			0:
+				DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+				DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS, false)
+			1:
+				DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+				DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS, true)
+			2:
+				DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN)
+				DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS, false)
+	if persist:
+		save_settings()
+
+
+func set_music_volume(percent: float, persist: bool = true) -> void:
+	music_volume = clampf(percent, 0.0, 100.0)
+	var sfx: Node = get_node_or_null("/root/Sfx")
+	if sfx != null and sfx.has_method("set_music_volume"):
+		sfx.call("set_music_volume", music_volume)
+	if persist:
+		save_settings()
+
+
+func set_shadows_enabled(enabled: bool, persist: bool = true) -> void:
+	shadows_enabled = enabled
+	if persist:
+		save_settings()
+	settings_changed.emit()
 
 
 func resolve_round_location() -> String:
@@ -270,8 +350,20 @@ func generate_next_target() -> void:
 		Color(0.82, 0.72, 0.35),
 		Color(0.75, 0.25, 0.12),
 	]
+	var umb: Dictionary = UMBRELLA_COLORS[rng.randi_range(0, UMBRELLA_COLORS.size() - 1)]
+	var acc_name: String = String(habit["acc_name"])
+	var habit_text: String = String(habit["text"])
+	if String(habit["id"]) == "umbrella":
+		acc_name = "%s трость-зонт" % String(umb["name"])
+		habit_text = "Всегда ходит под %s зонтом, даже в солнце." % String(umb["prep"])
+
+	var age: int = rng.randi_range(28, 72)
+	var profession: String = PROFESSIONS[rng.randi_range(0, PROFESSIONS.size() - 1)]
+
 	current_target = {
 		"name": fname + " " + lname,
+		"age": age,
+		"profession": profession,
 		"bounty": bounty,
 		"coat_color": coat["color"],
 		"coat_name": coat["name"],
@@ -279,9 +371,12 @@ func generate_next_target() -> void:
 		"hat_color": hat["color"],
 		"hat_name": hat["name"],
 		"accessory": habit["accessory"],
-		"acc_name": habit["acc_name"],
+		"acc_name": acc_name,
 		"habit_id": habit["id"],
-		"habit_text": habit["text"],
+		"habit_text": habit_text,
+		"umbrella_color": umb["color"],
+		"umbrella_color_name": umb["name"],
+		"umbrella_color_prep": umb["prep"],
 		"skin_color": skin_tones[rng.randi_range(0, skin_tones.size() - 1)],
 		"hair_color": hair_tones[rng.randi_range(0, hair_tones.size() - 1)],
 	}

@@ -1,17 +1,13 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://bx3gylx0pruoy"]
 
-[ext_resource type="Environment" path="res://resources/main_env.tres" id="1_x8ypv"]
-[ext_resource type="Script" path="res://scripts/crowd.gd" id="2_bmd0e"]
-[ext_resource type="Script" path="res://scripts/event_director.gd" id="3_rucmf"]
-[ext_resource type="Script" path="res://scripts/main.gd" id="4_maingd"]
+[ext_resource type="Environment" uid="uid://k30xarb4kkm" path="res://resources/main_env.tres" id="1_x8ypv"]
+[ext_resource type="Script" uid="uid://bso7kj4tase3v" path="res://scripts/crowd.gd" id="2_bmd0e"]
+[ext_resource type="Script" uid="uid://bjq4rpky3hjk2" path="res://scripts/event_director.gd" id="3_rucmf"]
+[ext_resource type="Script" uid="uid://bfff44jyisqfj" path="res://scripts/main.gd" id="4_maingd"]
 [ext_resource type="PackedScene" path="res://scenes/menu_sniper.tscn" id="5_ycdy4"]
-[ext_resource type="Script" path="res://scripts/menu_sniper.gd" id="6_w48qg"]
 [ext_resource type="PackedScene" path="res://scenes/mansion.tscn" id="7_vivmo"]
-[ext_resource type="Script" path="res://scripts/mansion_builder.gd" id="8_2cqfq"]
 [ext_resource type="PackedScene" path="res://scenes/sniper_rig.tscn" id="9_yaehf"]
-[ext_resource type="Script" path="res://scripts/sniper_rig.gd" id="10_074og"]
 [ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="11_cegan"]
-[ext_resource type="Script" path="res://scripts/hud.gd" id="12_dg77c"]
 
 [node name="Main" type="Node3D" unique_id=2144741000]
 script = ExtResource("4_maingd")
@@ -30,15 +26,10 @@ script = ExtResource("2_bmd0e")
 [node name="EventDirector" type="Node" parent="." unique_id=1952073962]
 script = ExtResource("3_rucmf")
 
-[node name="MenuSniper" type="Node3D" parent="." unique_id=1907264521 instance=ExtResource("5_ycdy4")]
-script = ExtResource("6_w48qg")
+[node name="MenuSniper" parent="." unique_id=1907264521 instance=ExtResource("5_ycdy4")]
 
-[node name="MansionWorld" type="Node3D" parent="." unique_id=294759910 instance=ExtResource("7_vivmo")]
-script = ExtResource("8_2cqfq")
+[node name="MansionWorld" parent="." unique_id=294759910 instance=ExtResource("7_vivmo")]
 
-[node name="SniperRig" type="Node3D" parent="." unique_id=1630085882 instance=ExtResource("9_yaehf")]
-script = ExtResource("10_074og")
+[node name="SniperRig" parent="." unique_id=1630085882 instance=ExtResource("9_yaehf")]
 
-[node name="Hud" type="CanvasLayer" parent="." unique_id=150521368 instance=ExtResource("11_cegan")]
-layer = 10
-script = ExtResource("12_dg77c")
+[node name="Hud" parent="." unique_id=150521368 instance=ExtResource("11_cegan")]

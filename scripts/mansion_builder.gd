@@ -15,11 +15,51 @@ var _tracker_disc_mat: StandardMaterial3D = null
 var _pulse_time: float = 0.0
 var _tracker_base_scale: float = 1.0
 var _interactive_props: Array[InteractiveProp] = []
+var _water_mesh: MeshInstance3D = null
+var _water_time: float = 0.0
 
 
 func _ready() -> void:
 	_init_navigation_data()
 	_ensure_interactive_props()
+	_water_mesh = get_node_or_null("CentralFountain/FountainWater/WaterDisc_0") as MeshInstance3D
+	_populate_grass_multimesh()
+
+
+func _populate_grass_multimesh() -> void:
+	var mmi := get_node_or_null("MansionModels/GrassMultiMesh") as MultiMeshInstance3D
+	if mmi == null or mmi.multimesh != null:
+		return
+	var blade := PrismMesh.new()
+	blade.size = Vector3(0.09, 0.24, 0.06)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = blade
+	var patches: Array[Rect2] = [
+		Rect2(-18.5, 4.2, 13.0, 13.0),
+		Rect2(5.5, 4.2, 13.0, 13.0),
+		Rect2(-18.5, -13.2, 13.0, 9.0),
+		Rect2(5.5, -13.2, 13.0, 9.0),
+	]
+	var per_patch: int = 380
+	mm.instance_count = patches.size() * per_patch
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4207
+	var idx: int = 0
+	for r: Rect2 in patches:
+		for _j: int in range(per_patch):
+			var gx: float = rng.randf_range(r.position.x, r.position.x + r.size.x)
+			var gz: float = rng.randf_range(r.position.y, r.position.y + r.size.y)
+			if Vector2(gx, gz).distance_to(Vector2(12.0, 10.0)) < 3.2:
+				gx -= 4.5
+			var sc: float = rng.randf_range(0.75, 1.35)
+			var b := Basis().rotated(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(1.0, sc, 1.0))
+			mm.set_instance_transform(idx, Transform3D(b, Vector3(gx, 0.12 * sc, gz)))
+			var shade: float = rng.randf_range(0.82, 1.18)
+			mm.set_instance_color(idx, Color(0.26 * shade, 0.50 * shade, 0.22 * shade))
+			idx += 1
+	mmi.multimesh = mm
 	if _tracker_ring != null:
 		var base_ring_mat: Material = _tracker_ring.material_override
 		if base_ring_mat is StandardMaterial3D:
@@ -58,6 +98,9 @@ func update_effects(delta: float) -> void:
 	if _tracker_ring != null and _tracker_ring.visible:
 		_pulse_time += delta * 4.5
 		_apply_tracker_pulse(_pulse_time)
+	if _water_mesh != null:
+		_water_time += delta
+		_water_mesh.position.y = 0.42 + sin(_water_time * 2.2) * 0.012
 
 
 func spawn_confetti(world_pos: Vector3) -> void:
@@ -148,49 +191,31 @@ func _ensure_interactive_props() -> void:
 
 	var specs: Array[Dictionary] = [
 		{
-			"id": &"champagne_tower",
-			"label": "Пирамида шампанского",
-			"pos": Vector3(7.5, 0.0, -3.5),
-			"template": InteractiveProp.Template.SCATTER_BURST,
-			"color": Color(0.92, 0.80, 0.35),
-			"core_radius": 0.38,
-			"core_height": 0.85,
-		},
-		{
 			"id": &"gazebo_bell",
 			"label": "Колокол беседки",
-			"pos": Vector3(-10.5, 0.0, 5.5),
+			"pos": Vector3(9.8, 0.0, 7.8),
 			"template": InteractiveProp.Template.LURE_NOISE,
 			"color": Color(0.85, 0.65, 0.20),
 			"core_radius": 0.35,
 			"core_height": 0.70,
 		},
 		{
-			"id": &"buffet_lamp",
-			"label": "Фонарь у фуршета",
-			"pos": Vector3(-11.0, 0.0, -4.0),
-			"template": InteractiveProp.Template.SCATTER_BURST,
-			"color": Color(0.95, 0.55, 0.22),
-			"core_radius": 0.32,
-			"core_height": 1.10,
-		},
-		{
 			"id": &"fountain_valve",
 			"label": "Вентиль фонтана",
-			"pos": Vector3(0.0, 0.0, 3.8),
+			"pos": Vector3(0.0, 0.0, 2.95),
 			"template": InteractiveProp.Template.STATE_TOGGLE_CLEAR,
 			"color": Color(0.75, 0.22, 0.20),
-			"core_radius": 0.32,
+			"core_radius": 0.30,
 			"core_height": 0.50,
 		},
 		{
 			"id": &"decoy_vase",
 			"label": "Хрустальная ваза",
-			"pos": Vector3(10.5, 0.0, 6.0),
+			"pos": Vector3(-11.0, 0.96, -4.0),
 			"template": InteractiveProp.Template.DECOY_TRAP,
 			"color": Color(0.45, 0.78, 0.92),
 			"core_radius": 0.30,
-			"core_height": 0.75,
+			"core_height": 0.72,
 		},
 	]
 
@@ -244,8 +269,15 @@ func _init_navigation_data() -> void:
 		obstacles.append({"pos": Vector2(tx - 1.2, -4.0), "radius": 1.60})
 		obstacles.append({"pos": Vector2(tx + 1.2, -4.0), "radius": 1.60})
 		obstacles.append({"pos": Vector2(tx, -4.0), "radius": 1.65})
-	# Беседка
-	obstacles.append({"pos": Vector2(12.0, 10.0), "radius": 3.55})
+	# Беседка: проходимая внутрь, препятствия только по 6 колоннам
+	var gazebo_center := Vector2(12.0, 10.0)
+	for g_idx: int in range(6):
+		var ang: float = deg_to_rad(float(g_idx) * 60.0 - 135.0)
+		obstacles.append({"pos": gazebo_center + Vector2(cos(ang), sin(ang)) * 2.65, "radius": 0.55})
+	# Скамейки у площади
+	for sx: float in [-5.3, 5.3]:
+		for sz: float in [-5.3, 5.3]:
+			obstacles.append({"pos": Vector2(sx, sz), "radius": 1.25})
 	# Фасад и лестница особняка
 	for ox: int in range(-15, 16, 3):
 		obstacles.append({"pos": Vector2(float(ox), -17.2), "radius": 2.4})
@@ -274,9 +306,19 @@ func _init_navigation_data() -> void:
 		Vector3(8.4, 0.0, -4.0),
 		Vector3(-11.0, 0.0, -7.2),
 		Vector3(11.0, 0.0, -7.2),
-		Vector3(7.8, 0.0, 10.0),
+		Vector3(12.0, 0.0, 10.0),
+		Vector3(8.6, 0.0, 7.6),
 		Vector3(-10.5, 0.0, 9.5),
 		Vector3(0.0, 0.0, -12.8),
 		Vector3(-12.5, 0.0, 1.5),
 		Vector3(13.5, 0.0, 1.5),
+		get_wine_stand_approach(),
 	]
+
+
+func get_wine_stand_approach() -> Vector3:
+	return Vector3(11.4, 0.0, -2.5)
+
+
+func get_wine_stand_pos() -> Vector3:
+	return Vector3(11.4, 0.96, -4.0)

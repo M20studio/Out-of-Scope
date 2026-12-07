@@ -3,15 +3,26 @@
 [ext_resource type="Script" path="res://scripts/npc.gd" id="1_gl1un"]
 [ext_resource type="SphereMesh" path="res://resources/meshes/unit_sphere.tres" id="1_mie5p"]
 [ext_resource type="BoxMesh" path="res://resources/meshes/unit_box.tres" id="1_tfjic"]
+[ext_resource type="PackedScene" path="res://assets/models/npc/Hat_Tophat.glb" id="2_8gbmn"]
 [ext_resource type="Material" path="res://resources/mats/phone_screen.tres" id="2_o4qfb"]
 [ext_resource type="Material" path="res://resources/mats/umbrella_pink.tres" id="2_vfq4a"]
 [ext_resource type="Material" path="res://resources/mats/eye_dark.tres" id="2_wuru7"]
 [ext_resource type="CylinderMesh" path="res://resources/meshes/unit_cyl.tres" id="3_062uw"]
+[ext_resource type="PackedScene" path="res://assets/models/npc/Hat_Cap.glb" id="3_pvipr"]
+[ext_resource type="PackedScene" path="res://assets/models/npc/Hat_Beret.glb" id="4_n0klm"]
+[ext_resource type="PackedScene" path="res://assets/models/npc/Hat_Fedora.glb" id="5_u2tho"]
 [ext_resource type="Material" path="res://resources/mats/gold.tres" id="6_hdnvn"]
 [ext_resource type="Material" path="res://resources/mats/shirt_white.tres" id="6_nyaq3"]
 [ext_resource type="Material" path="res://resources/mats/glasses.tres" id="7_yf2ql"]
 [ext_resource type="Material" path="res://resources/mats/wood_dark.tres" id="9_8gbmn"]
 [ext_resource type="Material" path="res://resources/mats/boots.tres" id="12_pvipr"]
+
+[sub_resource type="SphereMesh" id="SphereMesh_ca6vw"]
+radius = 0.62
+height = 0.44
+radial_segments = 16
+rings = 8
+is_hemisphere = true
 
 [node name="Npc" type="Node3D" unique_id=547511239]
 script = ExtResource("1_gl1un")
@@ -27,47 +38,21 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.67, 0)
 [node name="HatPivot" type="Node3D" parent="BodyPivot/TorsoPivot/HeadPivot" unique_id=963591283]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.38, 0)
 
-[node name="TophatMesh" type="MeshInstance3D" parent="BodyPivot/TorsoPivot/HeadPivot/HatPivot" unique_id=892601563]
-transform = Transform3D(0.37, 0, 0, 0, 0.32, 0, 0, 0, 0.37, 0, 0.19, 0)
+[node name="HatTophat" type="Node3D" parent="BodyPivot/TorsoPivot/HeadPivot/HatPivot" unique_id=1677519594 instance=ExtResource("2_8gbmn")]
+transform = Transform3D(1.28, 0, 0, 0, 1.28, 0, 0, 0, 1.28, 0, 0.012, 0)
 visible = false
-material_override = ExtResource("2_wuru7")
-mesh = ExtResource("3_062uw")
 
-[node name="TophatBrim" type="MeshInstance3D" parent="BodyPivot/TorsoPivot/HeadPivot/HatPivot" unique_id=1768194283]
-transform = Transform3D(0.6, 0, 0, 0, 0.04, 0, 0, 0, 0.6, 0, 0.02, 0)
+[node name="HatCap" type="Node3D" parent="BodyPivot/TorsoPivot/HeadPivot/HatPivot" unique_id=914444062 instance=ExtResource("3_pvipr")]
+transform = Transform3D(1.34, 0, 0, 0, 1.34, 0, 0, 0, 1.34, 0, 0.016, 0)
 visible = false
-material_override = ExtResource("2_wuru7")
-mesh = ExtResource("3_062uw")
 
-[node name="CapMesh" type="MeshInstance3D" parent="BodyPivot/TorsoPivot/HeadPivot/HatPivot" unique_id=1140494082]
-transform = Transform3D(0.42, 0, 0, 0, 0.36, 0, 0, 0, 0.42, 0, 0, 0)
+[node name="HatBeret" type="Node3D" parent="BodyPivot/TorsoPivot/HeadPivot/HatPivot" unique_id=898394655 instance=ExtResource("4_n0klm")]
+transform = Transform3D(1.36, 0, 0, 0, 1.36, 0, 0, 0, 1.36, 0, 0.014, 0)
 visible = false
-material_override = ExtResource("2_wuru7")
-mesh = ExtResource("1_mie5p")
 
-[node name="CapVisor" type="MeshInstance3D" parent="BodyPivot/TorsoPivot/HeadPivot/HatPivot" unique_id=2125155144]
-transform = Transform3D(0.26, 0, 0, 0, 0.035, 0, 0, 0, 0.22, 0, -0.02, 0.18)
+[node name="HatFedora" type="Node3D" parent="BodyPivot/TorsoPivot/HeadPivot/HatPivot" unique_id=744045680 instance=ExtResource("5_u2tho")]
+transform = Transform3D(1.32, 0, 0, 0, 1.32, 0, 0, 0, 1.32, 0, 0.014, 0)
 visible = false
-material_override = ExtResource("2_wuru7")
-mesh = ExtResource("1_tfjic")
-
-[node name="BeretMesh" type="MeshInstance3D" parent="BodyPivot/TorsoPivot/HeadPivot/HatPivot" unique_id=74435880]
-transform = Transform3D(0.48319498, 0.02313725, 0, -0.12812917, 0.08669693, 0.039957345, 0.010272256, -0.0069505884, 0.49840087, 0.02, 0.03, 0)
-visible = false
-material_override = ExtResource("2_wuru7")
-mesh = ExtResource("3_062uw")
-
-[node name="FedoraBrim" type="MeshInstance3D" parent="BodyPivot/TorsoPivot/HeadPivot/HatPivot" unique_id=1731164589]
-transform = Transform3D(0.64, 0, 0, 0, 0.035, 0, 0, 0, 0.64, 0, 0.02, 0)
-visible = false
-material_override = ExtResource("2_wuru7")
-mesh = ExtResource("3_062uw")
-
-[node name="FedoraMesh" type="MeshInstance3D" parent="BodyPivot/TorsoPivot/HeadPivot/HatPivot" unique_id=219902267]
-transform = Transform3D(0.36, 0, 0, 0, 0.2, 0, 0, 0, 0.36, 0, 0.13, 0)
-visible = false
-material_override = ExtResource("2_wuru7")
-mesh = ExtResource("3_062uw")
 
 [node name="HeadMesh" type="MeshInstance3D" parent="BodyPivot/TorsoPivot/HeadPivot" unique_id=780539286]
 transform = Transform3D(0.4, 0, 0, 0, 0.4, 0, 0, 0, 0.4, 0, 0.2, 0)
@@ -133,9 +118,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.52, 0.06)
 visible = false
 
 [node name="CanopyMesh" type="MeshInstance3D" parent="BodyPivot/TorsoPivot/RightArmPivot/UmbrellaPivot" unique_id=390174104]
-transform = Transform3D(1.48, 0, 0, 0, 0.18, 0, 0, 0, 1.48, 0, 0.84, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.72, 0)
 material_override = ExtResource("2_vfq4a")
-mesh = ExtResource("3_062uw")
+mesh = SubResource("SphereMesh_ca6vw")
 
 [node name="PoleMesh" type="MeshInstance3D" parent="BodyPivot/TorsoPivot/RightArmPivot/UmbrellaPivot" unique_id=1161169373]
 transform = Transform3D(0.04, 0, 0, 0, 1.05, 0, 0, 0, 0.04, 0, 0.42, 0)

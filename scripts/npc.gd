@@ -21,6 +21,12 @@ var _anim_time: float = 0.0
 var _habit_phase: float = 0.0
 var _fall_progress: float = 0.0
 var _fall_dir: float = 1.0
+var _eye_l_base: Vector3 = Vector3.ZERO
+var _eye_r_base: Vector3 = Vector3.ZERO
+var _eye_l_base_scale: Vector3 = Vector3.ONE
+var _eye_r_base_scale: Vector3 = Vector3.ONE
+var _eyes_cached: bool = false
+var _portrait_time: float = 0.0
 
 
 func setup(p_profile: Dictionary, p_is_target: bool) -> void:
@@ -61,30 +67,26 @@ func setup(p_profile: Dictionary, p_is_target: bool) -> void:
 	_set_mat("BodyPivot/TorsoPivot/HeadPivot/MustacheL", hair_mat)
 	_set_mat("BodyPivot/TorsoPivot/HeadPivot/MustacheR", hair_mat)
 
-	# Головные уборы (живут в сцене npc.tscn, включаем нужный)
-	_set_vis("BodyPivot/TorsoPivot/HeadPivot/HatPivot/TophatMesh", hat_type == "tophat")
-	_set_vis("BodyPivot/TorsoPivot/HeadPivot/HatPivot/TophatBrim", hat_type == "tophat")
-	_set_vis("BodyPivot/TorsoPivot/HeadPivot/HatPivot/CapMesh", hat_type == "cap")
-	_set_vis("BodyPivot/TorsoPivot/HeadPivot/HatPivot/CapVisor", hat_type == "cap")
-	_set_vis("BodyPivot/TorsoPivot/HeadPivot/HatPivot/BeretMesh", hat_type == "beret")
-	_set_vis("BodyPivot/TorsoPivot/HeadPivot/HatPivot/FedoraMesh", hat_type == "fedora")
-	_set_vis("BodyPivot/TorsoPivot/HeadPivot/HatPivot/FedoraBrim", hat_type == "fedora")
-	for hpath: String in [
-		"BodyPivot/TorsoPivot/HeadPivot/HatPivot/TophatMesh",
-		"BodyPivot/TorsoPivot/HeadPivot/HatPivot/TophatBrim",
-		"BodyPivot/TorsoPivot/HeadPivot/HatPivot/CapMesh",
-		"BodyPivot/TorsoPivot/HeadPivot/HatPivot/CapVisor",
-		"BodyPivot/TorsoPivot/HeadPivot/HatPivot/BeretMesh",
-		"BodyPivot/TorsoPivot/HeadPivot/HatPivot/FedoraMesh",
-		"BodyPivot/TorsoPivot/HeadPivot/HatPivot/FedoraBrim",
-	]:
-		_set_mat(hpath, hat_mat)
+	# Головные уборы (.glb от Deepseek в HatPivot)
+	var hat_nodes: Dictionary = {
+		"tophat": "BodyPivot/TorsoPivot/HeadPivot/HatPivot/HatTophat",
+		"cap": "BodyPivot/TorsoPivot/HeadPivot/HatPivot/HatCap",
+		"beret": "BodyPivot/TorsoPivot/HeadPivot/HatPivot/HatBeret",
+		"fedora": "BodyPivot/TorsoPivot/HeadPivot/HatPivot/HatFedora",
+	}
+	for ht_key: String in hat_nodes.keys():
+		var hnode: Node3D = get_node_or_null(String(hat_nodes[ht_key])) as Node3D
+		if hnode != null:
+			hnode.visible = (hat_type == ht_key)
+			_apply_mat_recursive(hnode, hat_mat)
 
 	# Аксессуары (живут в сцене npc.tscn, включаем нужный)
 	_set_vis("BodyPivot/TorsoPivot/RightArmPivot/PhoneMesh", accessory == "phone")
 	_set_vis("BodyPivot/TorsoPivot/RightArmPivot/BriefcaseMesh", accessory == "briefcase")
 	if _umbrella_pivot != null:
 		_umbrella_pivot.visible = (accessory == "umbrella")
+		var umb_col: Color = p_profile.get("umbrella_color", Color(0.56, 0.22, 0.78)) as Color
+		_set_mat("BodyPivot/TorsoPivot/RightArmPivot/UmbrellaPivot/CanopyMesh", _make_mat(umb_col, 0.55, 0.05))
 	_set_vis("BodyPivot/TorsoPivot/HeadPivot/GlassesMesh", accessory == "glasses")
 	_set_vis("BodyPivot/TorsoPivot/HeadPivot/MustacheL", accessory == "mustache")
 	_set_vis("BodyPivot/TorsoPivot/HeadPivot/MustacheR", accessory == "mustache")
@@ -94,6 +96,13 @@ func _set_mat(path: String, mat: Material) -> void:
 	var mi: MeshInstance3D = get_node_or_null(path) as MeshInstance3D
 	if mi != null:
 		mi.material_override = mat
+
+
+func _apply_mat_recursive(node: Node, mat: Material) -> void:
+	if node is MeshInstance3D:
+		(node as MeshInstance3D).material_override = mat
+	for ch: Node in node.get_children():
+		_apply_mat_recursive(ch, mat)
 
 
 func _set_vis(path: String, vis: bool) -> void:
@@ -188,6 +197,11 @@ func update_animation(delta: float, is_panicking: bool) -> void:
 			r_arm_z = -0.28 - hop * 0.25
 			_hat_pivot.rotation.y += delta * 11.0
 
+	if _umbrella_pivot != null and _umbrella_pivot.visible:
+		# Рука всегда держит зонт вертикально над головой, не заваливая его за спину при беге и панике
+		r_arm_x = -1.35 + sin(_anim_time * 0.5) * 0.05
+		r_arm_z = -0.10
+
 	var blend: float = clampf(delta * 12.0, 0.0, 1.0)
 	_left_arm_pivot.rotation.x = lerpf(_left_arm_pivot.rotation.x, l_arm_x, blend)
 	_left_arm_pivot.rotation.z = lerpf(_left_arm_pivot.rotation.z, l_arm_z, blend)
@@ -202,6 +216,74 @@ func update_animation(delta: float, is_panicking: bool) -> void:
 
 func kill() -> void:
 	is_alive = false
+
+
+func update_portrait_idle(delta: float, look_norm: Vector2) -> void:
+	_portrait_time += delta
+	if _body_pivot != null:
+		_body_pivot.rotation = Vector3.ZERO
+		_body_pivot.position = Vector3.ZERO
+	if _left_leg_pivot != null:
+		_left_leg_pivot.rotation = Vector3.ZERO
+	if _right_leg_pivot != null:
+		_right_leg_pivot.rotation = Vector3.ZERO
+	if _left_arm_pivot != null:
+		_left_arm_pivot.rotation = Vector3(0.05, 0.0, 0.08)
+
+	var lx: float = clampf(look_norm.x, -1.0, 1.0)
+	var ly: float = clampf(look_norm.y, -1.0, 1.0)
+	var blend: float = clampf(delta * 8.0, 0.0, 1.0)
+	if _head_pivot != null:
+		var target_yaw: float = deg_to_rad(lx * 15.0)
+		var target_pitch: float = deg_to_rad(ly * 10.0)
+		_head_pivot.rotation.y = lerpf(_head_pivot.rotation.y, target_yaw, blend)
+		_head_pivot.rotation.x = lerpf(_head_pivot.rotation.x, target_pitch, blend)
+		_head_pivot.rotation.z = lerpf(_head_pivot.rotation.z, 0.0, blend)
+
+	var eye_l: Node3D = get_node_or_null("BodyPivot/TorsoPivot/HeadPivot/EyeL") as Node3D
+	var eye_r: Node3D = get_node_or_null("BodyPivot/TorsoPivot/HeadPivot/EyeR") as Node3D
+	if not _eyes_cached and eye_l != null and eye_r != null:
+		_eye_l_base = eye_l.position
+		_eye_r_base = eye_r.position
+		_eye_l_base_scale = eye_l.scale
+		_eye_r_base_scale = eye_r.scale
+		_eyes_cached = true
+	if _eyes_cached and eye_l != null and eye_r != null:
+		var blink_cycle: float = fmod(_portrait_time, 4.5)
+		var blink_scale: float = 0.12 if (blink_cycle > 4.32 and blink_cycle < 4.46) else 1.0
+		var eye_off := Vector3(lx * 0.014, -ly * 0.010, 0.0)
+		eye_l.position = eye_l.position.lerp(_eye_l_base + eye_off, clampf(delta * 14.0, 0.0, 1.0))
+		eye_r.position = eye_r.position.lerp(_eye_r_base + eye_off, clampf(delta * 14.0, 0.0, 1.0))
+		eye_l.scale.y = _eye_l_base_scale.y * blink_scale
+		eye_r.scale.y = _eye_r_base_scale.y * blink_scale
+
+	if _right_arm_pivot != null:
+		if _umbrella_pivot != null and _umbrella_pivot.visible:
+			_right_arm_pivot.rotation = Vector3(-0.35, 0.0, -0.10)
+			_umbrella_pivot.rotation.z = sin(_portrait_time * 1.35) * 0.09
+			_umbrella_pivot.rotation.x = cos(_portrait_time * 0.95) * 0.05
+		else:
+			_right_arm_pivot.rotation = Vector3(0.05, 0.0, -0.08)
+
+
+func get_trait_anchor_world(trait_key: String) -> Vector3:
+	var node_map: Dictionary = {
+		"hat": "BodyPivot/TorsoPivot/HeadPivot/HatPivot",
+		"hair": "BodyPivot/TorsoPivot/HeadPivot/HairMesh",
+		"coat": "BodyPivot/TorsoPivot/TorsoMesh",
+		"glasses": "BodyPivot/TorsoPivot/HeadPivot/GlassesMesh",
+		"mustache": "BodyPivot/TorsoPivot/HeadPivot/NoseMesh",
+		"umbrella": "BodyPivot/TorsoPivot/RightArmPivot/UmbrellaPivot/CanopyMesh",
+		"phone": "BodyPivot/TorsoPivot/RightArmPivot/PhoneMesh",
+		"briefcase": "BodyPivot/TorsoPivot/RightArmPivot/BriefcaseMesh",
+	}
+	var rel: String = String(node_map.get(trait_key, "BodyPivot/TorsoPivot"))
+	var n: Node3D = get_node_or_null(rel) as Node3D
+	if n != null and n.is_inside_tree():
+		return n.global_position
+	if _head_pivot != null and _head_pivot.is_inside_tree():
+		return _head_pivot.global_position
+	return global_position + Vector3(0.0, 1.3, 0.0)
 
 
 func test_ray_hit(ray_origin: Vector3, ray_dir: Vector3) -> Dictionary:

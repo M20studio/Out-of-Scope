@@ -7,13 +7,40 @@ const POOL_SIZE: int = 8
 var _clips: Dictionary = {}
 var _players: Array[AudioStreamPlayer] = []
 var _next_player_idx: int = 0
+var _music_player: AudioStreamPlayer = null
+var _music_volume_pct: float = 70.0
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
 func _ready() -> void:
 	_rng.randomize()
 	_create_player_pool()
+	_create_music_player()
 	_bake_all_clips()
+
+
+func set_music_volume(percent: float) -> void:
+	_music_volume_pct = clampf(percent, 0.0, 100.0)
+	if _music_player == null:
+		return
+	if _music_volume_pct <= 0.5:
+		_music_player.volume_db = -80.0
+	else:
+		_music_player.volume_db = linear_to_db(_music_volume_pct / 100.0) - 4.0
+
+
+func _create_music_player() -> void:
+	_music_player = AudioStreamPlayer.new()
+	_music_player.name = "MusicPlayer"
+	add_child(_music_player)
+	set_music_volume(_music_volume_pct)
+	if ResourceLoader.exists("res://assets/audio/theme.mp3"):
+		var stream: AudioStream = load("res://assets/audio/theme.mp3") as AudioStream
+		if stream != null:
+			if stream is AudioStreamMP3:
+				(stream as AudioStreamMP3).loop = true
+			_music_player.stream = stream
+			_music_player.play()
 
 
 func play(sound_name: String, volume_db: float = 0.0, pitch_scale: float = 1.0) -> void:

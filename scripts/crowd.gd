@@ -595,12 +595,17 @@ func _make_lookalike_profile(target: Dictionary, idx: int) -> Dictionary:
 		acc = target_acc
 		habit = target_habit
 
+	var umb_col: Color = _random_umbrella_color()
+	if habit == target_habit and target.has("umbrella_color"):
+		umb_col = target.get("umbrella_color") as Color
+
 	return {
 		"coat_color": coat,
 		"hat_type": hat_type,
 		"hat_color": hat_color,
 		"accessory": acc,
 		"habit_id": habit,
+		"umbrella_color": umb_col,
 		"skin_color": SKIN_TONES[_rng.randi_range(0, SKIN_TONES.size() - 1)],
 		"hair_color": HAIR_TONES[_rng.randi_range(0, HAIR_TONES.size() - 1)],
 	}
@@ -648,12 +653,17 @@ func _make_guest_profile(target: Dictionary) -> Dictionary:
 	if coat.is_equal_approx(target_coat) and hat_type == target_hat_type and habit == target_habit:
 		coat = _pick_different_coat(target_coat)
 
+	var umb_col: Color = _random_umbrella_color()
+	if habit == target_habit and target.has("umbrella_color"):
+		umb_col = target.get("umbrella_color") as Color
+
 	return {
 		"coat_color": coat,
 		"hat_type": hat_type,
 		"hat_color": hat_color,
 		"accessory": acc,
 		"habit_id": habit,
+		"umbrella_color": umb_col,
 		"skin_color": SKIN_TONES[_rng.randi_range(0, SKIN_TONES.size() - 1)],
 		"hair_color": HAIR_TONES[_rng.randi_range(0, HAIR_TONES.size() - 1)],
 	}
@@ -758,3 +768,15 @@ func _ray_world_2d(space: PhysicsDirectSpaceState3D, origin: Vector3, dir_2d: Ve
 	query.collide_with_areas = false
 	query.collide_with_bodies = true
 	return space.intersect_ray(query)
+
+
+func _random_umbrella_color() -> Color:
+	var palette: Array[Color] = [
+		Color(0.14, 0.14, 0.16),
+		Color(0.95, 0.78, 0.12),
+		Color(0.18, 0.42, 0.85),
+		Color(0.14, 0.62, 0.30),
+		Color(0.84, 0.18, 0.18),
+		Color(0.56, 0.22, 0.78),
+	]
+	return palette[_rng.randi_range(0, palette.size() - 1)]
