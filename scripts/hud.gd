@@ -97,6 +97,8 @@ var _trait_checks: Dictionary = {}
 var _bullet_bars: Array[ColorRect] = []
 var _toast_timer: float = 0.0
 var _hud_time: float = 0.0
+var _event_banner: Label = null
+var _event_banner_timer: float = 0.0
 
 
 func _gs() -> Node:
@@ -145,7 +147,39 @@ func _ready() -> void:
 		if casing != null:
 			_bullet_bars.append(casing)
 
+	_create_event_banner()
 	show_screen(GS.Screen.MENU)
+
+
+func _create_event_banner() -> void:
+	_event_banner = Label.new()
+	_event_banner.name = "EventBanner"
+	_event_banner.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	_event_banner.offset_left = 0.0
+	_event_banner.offset_right = 0.0
+	_event_banner.offset_top = 96.0
+	_event_banner.offset_bottom = 176.0
+	_event_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_event_banner.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_event_banner.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_event_banner.add_theme_font_size_override("font_size", 42)
+	_event_banner.add_theme_color_override("font_color", Color.WHITE)
+	_event_banner.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.92))
+	_event_banner.add_theme_constant_override("outline_size", 12)
+	_event_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_event_banner.visible = false
+	_screen_playing.add_child(_event_banner)
+
+
+## Крупный баннер сверху: что конкретно произошло. Белый по умолчанию, красный для угроз.
+func show_event_banner(text: String, color: Color = Color.WHITE, duration: float = 3.0) -> void:
+	if _event_banner == null or text == "":
+		return
+	_event_banner.text = text
+	_event_banner.add_theme_color_override("font_color", color)
+	_event_banner.visible = true
+	_event_banner.modulate.a = 1.0
+	_event_banner_timer = maxf(duration, 0.5)
 
 
 func show_screen(s: int) -> void:
@@ -249,6 +283,12 @@ func _refresh_gameover_screen() -> void:
 		GS.FailReason.HEART_ATTACK:
 			_go_title_lbl.text = "ИНФАРКТ МИОКАРДА!"
 			_go_sub_lbl.text = "Наш снайпер-трус перенервничал и не выдержал!"
+		GS.FailReason.THROMBUS:
+			_go_title_lbl.text = "ОТОРВАЛСЯ ТРОМБ!"
+			_go_sub_lbl.text = "Внезапный тромб решил исход охоты раньше снайпера. Медицина бессильна."
+		GS.FailReason.HELICOPTER:
+			_go_title_lbl.text = "ВЕРТОЛЕТ ВРЕЗАЛСЯ В ОСОБНЯК!"
+			_go_sub_lbl.text = "Всё взорвалось: особняк, гости, бокалы. За 10 секунд задание закончить не успели."
 		_:
 			_go_title_lbl.text = "КОНТРАКТ ПРОВАЛЕН!"
 			_go_sub_lbl.text = "Что-то пошло не по плану."
@@ -336,6 +376,14 @@ func update_hud(
 			_toast_panel.modulate.a = clampf(_toast_timer / 0.5, 0.0, 1.0)
 		else:
 			_toast_panel.modulate.a = 1.0
+
+	# Крупный баннер событий сверху
+	if _event_banner != null and _event_banner_timer > 0.0:
+		_event_banner_timer -= delta
+		if _event_banner_timer <= 0.0:
+			_event_banner.visible = false
+		elif _event_banner_timer < 0.4:
+			_event_banner.modulate.a = clampf(_event_banner_timer / 0.4, 0.0, 1.0)
 
 	# Оверлеи событий
 	var capillaries_val: float = clampf(float(event_state.get("capillaries", 0.0)), 0.0, 1.0)

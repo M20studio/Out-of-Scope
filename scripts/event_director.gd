@@ -2,6 +2,8 @@ extends Node
 ## Очередь комедийных фоновых событий снайпера:
 ## строго одно событие за раз, случайная клавиша из W/A/S/D/E/R/F и мягкий прирост паники.
 
+signal event_started(event_id: String, title: String)
+
 const INSECT_IDS: Array[String] = ["fly", "bee", "mosquito"]
 const RANDOM_EVENT_IDS: Array[String] = ["fly", "bee", "mosquito", "call_krusty"]
 
@@ -393,6 +395,28 @@ func _start_event(event_id: String, sniper_rig: Node) -> void:
 			_action_text = "Перекур!"
 		"world_qte":
 			_action_text = "Не шевелись!"
+
+	var title: String = _event_title(event_id)
+	if title != "":
+		event_started.emit(event_id, title)
+
+
+func _event_title(event_id: String) -> String:
+	match event_id:
+		"fly":
+			return "МУХА НА ПРИЦЕЛЕ!"
+		"bee":
+			return "ПЧЕЛА АТАКУЕТ!"
+		"mosquito":
+			return "КОМАР ПИЩИТ!"
+		"call_krusty":
+			return "ВХОДЯЩИЙ ЗВОНОК!"
+		"dry_eyes":
+			return "ГЛАЗА СОХНУТ - МОРГНИ!"
+		"smoke_break":
+			return "ПЕРЕКУР!"
+		_:
+			return ""
 
 
 func _update_active_event(delta: float, sniper_rig: Node) -> void:

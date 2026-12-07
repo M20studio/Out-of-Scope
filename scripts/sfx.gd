@@ -80,6 +80,8 @@ func _bake_all_clips() -> void:
 	_clips["sprinkler"] = _bake_sprinkler()
 	_clips["camera_flash"] = _bake_camera_flash()
 	_clips["tracker_noise"] = _bake_tracker_noise()
+	_clips["helicopter"] = _bake_helicopter()
+	_clips["explosion"] = _bake_explosion()
 
 
 func _make_wav(samples: PackedFloat32Array) -> AudioStreamWAV:
@@ -426,4 +428,42 @@ func _bake_tracker_noise() -> AudioStreamWAV:
 		var ping: float = sin(phase) * exp(-t * 9.0) * 0.45
 		var noise: float = _rng.randf_range(-1.0, 1.0) * exp(-t * 5.0) * 0.3
 		samples[i] = clampf((ping + noise) * gate, -1.0, 1.0)
+	return _make_wav(samples)
+
+
+func _bake_helicopter() -> AudioStreamWAV:
+	# Вертолётный рокот: низкий тон + лопасти + шум винта.
+	var dur: float = 1.3
+	var count: int = int(dur * float(MIX_RATE))
+	var samples: PackedFloat32Array = PackedFloat32Array()
+	samples.resize(count)
+	var phase: float = 0.0
+	for i: int in range(count):
+		var t: float = float(i) / float(MIX_RATE)
+		var u: float = clampf(t / dur, 0.0, 1.0)
+		var env: float = sin(PI * u)
+		var blade: float = 0.5 + 0.5 * sin(TAU * 13.0 * t)
+		phase += TAU * (68.0 + sin(TAU * 13.0 * t) * 9.0) / float(MIX_RATE)
+		var thump: float = sin(phase) * 0.6
+		var noise: float = _rng.randf_range(-1.0, 1.0) * 0.16 * blade
+		samples[i] = clampf((thump * blade + noise) * env, -1.0, 1.0)
+	return _make_wav(samples)
+
+
+func _bake_explosion() -> AudioStreamWAV:
+	# Взрыв: низкий бум + треск + обломки.
+	var dur: float = 1.15
+	var count: int = int(dur * float(MIX_RATE))
+	var samples: PackedFloat32Array = PackedFloat32Array()
+	samples.resize(count)
+	var prev: float = 0.0
+	for i: int in range(count):
+		var t: float = float(i) / float(MIX_RATE)
+		var freq: float = lerpf(85.0, 30.0, clampf(t / 0.5, 0.0, 1.0))
+		var boom: float = sin(TAU * freq * t) * exp(-t * 3.2) * 0.8
+		var white: float = _rng.randf_range(-1.0, 1.0)
+		prev = lerpf(prev, white, 0.3)
+		var crack: float = (white - prev * 0.5) * exp(-t * 2.4) * 0.55
+		var debris: float = _rng.randf_range(-1.0, 1.0) * exp(-t * 1.6) * 0.18
+		samples[i] = clampf(boom + crack + debris, -1.0, 1.0)
 	return _make_wav(samples)

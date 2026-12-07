@@ -24,6 +24,10 @@ const EVENT_DURATION: float = 9.0
 const COOLDOWN: float = 10.0
 const QTE_TIMEOUT: float = 4.0
 
+## Редкие события-апокалипсисы.
+const HELICOPTER_CHANCE: float = 0.001          # 0.1% на попытку запуска события
+const THROMBUS_CHANCE_PER_SEC: float = 0.00001  # 0.001% каждую секунду
+
 ## Опорные точки уровня «Особняк».
 const ENTRANCE_POS: Vector2 = Vector2(0.0, -12.8)
 const SHELTER_POS: Vector2 = Vector2(12.0, 10.0)
@@ -40,6 +44,7 @@ var _buffer_timer: float = 0.0
 var _event_timer: float = 0.0
 var _cooldown_timer: float = COOLDOWN
 var _qte_sent: bool = false
+var _rare_roll_timer: float = 0.0
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -58,6 +63,7 @@ func reset() -> void:
 	force_stop()
 	_cooldown_timer = COOLDOWN
 	_event_id = ""
+	_rare_roll_timer = 0.0
 
 
 func is_running() -> bool:
@@ -75,6 +81,7 @@ func get_phase_name() -> String:
 func update_world(delta: float) -> void:
 	if delta <= 0.0:
 		return
+	_roll_rare_events(delta)
 	match _phase:
 		Phase.IDLE:
 			_cooldown_timer = maxf(_cooldown_timer - delta, 0.0)
@@ -92,6 +99,9 @@ func update_world(delta: float) -> void:
 
 func try_start(event_id: String) -> bool:
 	if _phase != Phase.IDLE:
+		return false
+	# Пока идёт отсчёт вертолёта, новые события не начинаем.
+	if main != null and bool(main.call("is_helicopter_countdown")):
 		return false
 	# Мьютекс: не начинаем глобалку, пока идёт личное событие снайпера.
 	if sniper_director != null and bool(sniper_director.call("has_active_event")):
@@ -118,6 +128,10 @@ func force_stop() -> void:
 
 
 func _try_auto_start() -> void:
+	# 0.1%: вместо обычного события - вертолёт-апокалипсис.
+	if _rng.randf() < HELICOPTER_CHANCE and bool(main.call("start_helicopter_event")):
+		_cooldown_timer = COOLDOWN
+		return
 	var pool: Array[String] = []
 	for id: String in EVENT_IDS:
 		if _is_event_allowed(id):
@@ -127,6 +141,18 @@ func _try_auto_start() -> void:
 		return
 	if not try_start(pool[_rng.randi_range(0, pool.size() - 1)]):
 		_cooldown_timer = 1.0
+
+
+## Каждую секунду: 0.001% на оторвавшийся тромб (мгновенная смерть).
+func _roll_rare_events(delta: float) -> void:
+	if main == null:
+		return
+	_rare_roll_timer += delta
+	while _rare_roll_timer >= 1.0:
+		_rare_roll_timer -= 1.0
+		if _rng.randf() < THROMBUS_CHANCE_PER_SEC:
+			main.call("trigger_thrombus_death")
+			return
 
 
 func _begin_active() -> void:

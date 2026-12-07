@@ -20,6 +20,16 @@ var _paparazzi_time: float = 0.0
 var _paparazzi_rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _sprinkler_particles: CPUParticles3D = null
 
+## Вертолёт-апокалипсис и взрыв особняка.
+var _helicopter: Node3D = null
+var _heli_rotor: Node3D = null
+var _heli_progress: float = 0.0
+var _heli_duration: float = 10.0
+var _heli_active: bool = false
+var _explosion_light: OmniLight3D = null
+var _explosion_energy: float = 0.0
+var _explosion_particles: CPUParticles3D = null
+
 @onready var _tracker_ring: MeshInstance3D = $TrackerRing
 @onready var _tracker_disc: MeshInstance3D = $TrackerRing/TrackerDisc
 @onready var _confetti: CPUParticles3D = $ConfettiParticles
@@ -70,6 +80,9 @@ func update_effects(delta: float) -> void:
 	if _tracker_ring != null and _tracker_ring.visible:
 		_pulse_time += delta * 4.5
 		_apply_tracker_pulse(_pulse_time)
+	_update_flashes(delta)
+	_update_helicopter(delta)
+	_update_explosion(delta)
 
 
 func spawn_confetti(world_pos: Vector3) -> void:
@@ -438,3 +451,110 @@ func set_sprinklers(active: bool) -> void:
 
 func are_sprinklers_active() -> bool:
 	return _sprinkler_particles != null and _sprinkler_particles.emitting
+
+
+## --- Вертолёт-апокалипсис и взрыв особняка ---
+
+func start_helicopter(duration: float) -> void:
+	stop_helicopter()
+	_heli_duration = maxf(duration, 0.5)
+	_heli_progress = 0.0
+	_heli_active = true
+	_helicopter = Node3D.new()
+	_helicopter.name = "Helicopter"
+	add_child(_helicopter)
+	var hull_mat: StandardMaterial3D = _make_mat(Color(0.16, 0.17, 0.20), 0.5, 0.4)
+	var body: MeshInstance3D = MeshInstance3D.new()
+	var box: BoxMesh = BoxMesh.new()
+	box.size = Vector3(2.6, 1.1, 1.3)
+	body.mesh = box
+	body.material_override = hull_mat
+	_helicopter.add_child(body)
+	var tail: MeshInstance3D = MeshInstance3D.new()
+	var tail_box: BoxMesh = BoxMesh.new()
+	tail_box.size = Vector3(0.25, 0.22, 2.6)
+	tail.mesh = tail_box
+	tail.position = Vector3(0.0, 0.2, 1.8)
+	tail.material_override = hull_mat
+	_helicopter.add_child(tail)
+	var fin: MeshInstance3D = MeshInstance3D.new()
+	var fin_box: BoxMesh = BoxMesh.new()
+	fin_box.size = Vector3(0.12, 0.9, 0.5)
+	fin.mesh = fin_box
+	fin.position = Vector3(0.0, 0.7, 3.0)
+	fin.material_override = hull_mat
+	_helicopter.add_child(fin)
+	_heli_rotor = Node3D.new()
+	_heli_rotor.position = Vector3(0.0, 0.85, 0.0)
+	_helicopter.add_child(_heli_rotor)
+	for b: int in range(2):
+		var blade: MeshInstance3D = MeshInstance3D.new()
+		var blade_mesh: BoxMesh = BoxMesh.new()
+		blade_mesh.size = Vector3(5.2, 0.06, 0.30)
+		blade.mesh = blade_mesh
+		blade.rotation.y = float(b) * PI * 0.5
+		blade.material_override = _make_mat(Color(0.08, 0.08, 0.09), 0.6)
+		_heli_rotor.add_child(blade)
+	_helicopter.position = Vector3(-55.0, 26.0, 45.0)
+	_helicopter.rotation = Vector3(0.0, deg_to_rad(-35.0), 0.0)
+
+
+func _update_helicopter(delta: float) -> void:
+	if not _heli_active or _helicopter == null:
+		return
+	_heli_progress = minf(_heli_progress + delta / _heli_duration, 1.0)
+	_helicopter.position = Vector3(-55.0, 26.0, 45.0).lerp(Vector3(0.0, 8.0, -3.0), _heli_progress)
+	if _heli_rotor != null:
+		_heli_rotor.rotation.y += delta * 42.0
+
+
+func stop_helicopter() -> void:
+	_heli_active = false
+	if is_instance_valid(_helicopter):
+		_helicopter.queue_free()
+	_helicopter = null
+	_heli_rotor = null
+
+
+func is_helicopter_active() -> bool:
+	return _heli_active
+
+
+func explode_mansion() -> void:
+	stop_helicopter()
+	if _explosion_light == null:
+		_explosion_light = OmniLight3D.new()
+		_explosion_light.name = "ExplosionLight"
+		_explosion_light.omni_range = 55.0
+		_explosion_light.light_color = Color(1.0, 0.55, 0.20)
+		add_child(_explosion_light)
+	_explosion_light.position = Vector3(0.0, 6.0, -2.0)
+	_explosion_energy = 9.0
+
+	if _explosion_particles == null:
+		_explosion_particles = CPUParticles3D.new()
+		_explosion_particles.name = "ExplosionBurst"
+		_explosion_particles.one_shot = true
+		_explosion_particles.amount = 90
+		_explosion_particles.lifetime = 1.6
+		_explosion_particles.explosiveness = 1.0
+		_explosion_particles.direction = Vector3.UP
+		_explosion_particles.spread = 180.0
+		_explosion_particles.initial_velocity_min = 6.0
+		_explosion_particles.initial_velocity_max = 16.0
+		_explosion_particles.gravity = Vector3(0.0, -9.8, 0.0)
+		_explosion_particles.scale_amount_min = 0.15
+		_explosion_particles.scale_amount_max = 0.45
+		_explosion_particles.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+		_explosion_particles.emission_sphere_radius = 2.5
+		add_child(_explosion_particles)
+	_explosion_particles.position = Vector3(0.0, 5.0, -2.0)
+	_explosion_particles.restart()
+	_explosion_particles.emitting = true
+
+
+func _update_explosion(delta: float) -> void:
+	if _explosion_energy > 0.0:
+		_explosion_energy = maxf(_explosion_energy - delta * 5.0, 0.0)
+		if _explosion_light != null:
+			_explosion_light.light_energy = _explosion_energy

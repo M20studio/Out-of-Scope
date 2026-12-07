@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://dc5runqkiwvvn"
+path="res://.godot/imported/Frozen Slope Pulse.mp3-81492be6857fcb4e1484167ab085a0f9.mp3str"
+
+[deps]
+
+source_file="res://Frozen Slope Pulse.mp3"
+dest_files=["res://.godot/imported/Frozen Slope Pulse.mp3-81492be6857fcb4e1484167ab085a0f9.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

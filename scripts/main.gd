@@ -19,6 +19,11 @@ var _selftest_mode: bool = false
 ## Сбитые игроком пропы уровня («Особняк»): зонт, гирлянды, клапан фонтана.
 var cleared_flags: Dictionary = {}
 
+## Вертолёт-апокалипсис: 10-секундный отсчёт, за который можно успеть выполнить задание.
+var _helicopter_active: bool = false
+var _helicopter_timer: float = 0.0
+var _helicopter_last_secs: int = 10
+
 
 func _gs() -> Node:
 	return get_node_or_null("/root/GameState")
@@ -48,6 +53,7 @@ func _ready() -> void:
 	event_director.world_director = world_director
 	world_director.event_started.connect(_on_world_event_started)
 	world_director.event_blocked.connect(_on_world_event_blocked)
+	event_director.event_started.connect(_on_sniper_event_started)
 
 	_enter_screen(GS.Screen.MENU)
 
@@ -125,6 +131,8 @@ func _process_playing(delta: float) -> void:
 	event_director.update_events(delta, sniper_rig)
 	world_director.update_world(delta)
 	gs.call("update_bpm", delta)
+	if _update_helicopter(delta):
+		return
 	if float(gs.get("panic")) < 1.0:
 		var is_calm: bool = (
 			String(event_director.get("_active_id")) == ""
@@ -190,15 +198,73 @@ func _on_prop_shot(prop_id: String, _world_pos: Vector3) -> void:
 
 func _on_world_event_started(event_id: String) -> void:
 	var titles: Dictionary = {
-		"owner_out": "СОБЫТИЕ: ВЛАДЕЛЕЦ ВЫШЕЛ! Толпа собирается у входа!",
-		"sprinklers": "СОБЫТИЕ: ПОЛИВАЛКИ ГАЗОНА! Все под навес!",
-		"paparazzi": "СОБЫТИЕ: ПАПАРАЦЦИ И ПРОЖЕКТОРЫ! Вспышки у танцпола!",
+		"owner_out": "ВЛАДЕЛЕЦ ВЫШЕЛ! ТОЛПА СОБИРАЕТСЯ У ВХОДА!",
+		"sprinklers": "ПОЛИВАЛКИ ГАЗОНА! ВСЕ ПОД НАВЕС!",
+		"paparazzi": "ПАПАРАЦЦИ И ПРОЖЕКТОРЫ! ВСПЫШКИ У ТАНЦПОЛА!",
 	}
-	hud.show_toast(String(titles.get(event_id, "ГЛОБАЛЬНОЕ СОБЫТИЕ!")))
+	hud.show_event_banner(String(titles.get(event_id, "ГЛОБАЛЬНОЕ СОБЫТИЕ!")), Color.WHITE, 3.0)
+
+
+func _on_sniper_event_started(_event_id: String, title: String) -> void:
+	hud.show_event_banner(title, Color.WHITE, 2.2)
 
 
 func _on_world_event_blocked(_event_id: String, reason: String) -> void:
 	hud.show_toast(reason)
+
+
+## --- Вертолёт-апокалипсис и оторвавшийся тромб ---
+
+func start_helicopter_event() -> bool:
+	var gs: Node = _gs()
+	if gs == null or int(gs.get("screen")) != GS.Screen.PLAYING:
+		return false
+	if _helicopter_active:
+		return false
+	_helicopter_active = true
+	_helicopter_timer = 10.0
+	_helicopter_last_secs = 10
+	hud.show_event_banner("ВЕРТОЛЕТ! 10 СЕКУНД ДО ВЗРЫВА!", Color(1.0, 0.15, 0.12), 1.4)
+	_play_sfx("helicopter", 0.0)
+	mansion.start_helicopter(10.0)
+	return true
+
+
+func is_helicopter_countdown() -> bool:
+	return _helicopter_active
+
+
+func _update_helicopter(delta: float) -> bool:
+	if not _helicopter_active:
+		return false
+	_helicopter_timer = maxf(_helicopter_timer - delta, 0.0)
+	var secs: int = int(ceilf(_helicopter_timer))
+	if secs != _helicopter_last_secs and secs > 0:
+		_helicopter_last_secs = secs
+		hud.show_event_banner("ВЕРТОЛЕТ! %d СЕКУНД ДО ВЗРЫВА!" % secs, Color(1.0, 0.15, 0.12), 1.4)
+		_play_sfx("helicopter", -4.0, 1.05)
+	if _helicopter_timer <= 0.0:
+		_helicopter_active = false
+		mansion.explode_mansion()
+		_play_sfx("explosion", 0.0)
+		_trigger_game_over(GS.FailReason.HELICOPTER)
+		return true
+	return false
+
+
+func _cancel_helicopter() -> void:
+	if not _helicopter_active:
+		return
+	_helicopter_active = false
+	mansion.stop_helicopter()
+
+
+func trigger_thrombus_death() -> void:
+	var gs: Node = _gs()
+	if gs == null or int(gs.get("screen")) != GS.Screen.PLAYING:
+		return
+	_play_sfx("heart_attack", 0.0, 0.75)
+	_trigger_game_over(GS.FailReason.THROMBUS)
 
 
 func _fire_shot() -> void:
@@ -296,6 +362,8 @@ func _enter_screen(new_screen: int) -> void:
 	mansion.visible = not show_menu_diorama
 	crowd.visible = not show_menu_diorama
 	sniper_rig.set_active(is_playing)
+	if not is_playing:
+		_cancel_helicopter()
 
 	if is_playing:
 		Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
@@ -309,6 +377,7 @@ func _start_new_round() -> void:
 	var gs: Node = _gs()
 	if gs == null:
 		return
+	_cancel_helicopter()
 	gs.call("reset_round")
 	event_director.reset()
 	world_director.reset()
@@ -567,6 +636,52 @@ func _run_selftest() -> void:
 		_on_prop_shot(prop_hit_id, prop_res.get("pos", Vector3.ZERO) as Vector3)
 	var prop_flagged: bool = bool(call("is_prop_cleared", "umbrella")) and not mansion.shootable_props.has("umbrella")
 	if prop_hit_id == "umbrella" and prop_flagged:
+		passed += 1
+
+	# Test 18: Event banner - large text appears on top and fades out
+	total += 1
+	_start_new_round()
+	hud.call("show_event_banner", "ТЕСТОВЫЙ БАННЕР", Color.WHITE, 1.0)
+	var banner: Label = hud.get("_event_banner") as Label
+	var banner_shown: bool = banner != null and banner.visible and banner.text == "ТЕСТОВЫЙ БАННЕР"
+	hud.call("update_hud", 1.2, event_director.call("get_hud_state"), 0.0, 1.0, false)
+	var banner_hidden: bool = banner != null and not banner.visible
+	if banner_shown and banner_hidden:
+		passed += 1
+
+	# Test 19: Helicopter - red 10 s countdown, then explosion -> GAME_OVER (HELICOPTER)
+	total += 1
+	_start_new_round()
+	var heli_started: bool = bool(call("start_helicopter_event"))
+	_process_playing(5.0)
+	var still_playing: bool = int(gs.get("screen")) == GS.Screen.PLAYING
+	_process_playing(5.2)
+	var heli_over: bool = (
+		int(gs.get("screen")) == GS.Screen.GAME_OVER
+		and int(gs.get("fail_reason")) == GS.FailReason.HELICOPTER
+	)
+	if heli_started and still_playing and heli_over:
+		passed += 1
+
+	# Test 20: Thrombus - instant death, ending screen says "ОТОРВАЛСЯ ТРОМБ"
+	total += 1
+	_start_new_round()
+	call("trigger_thrombus_death")
+	var go_title: String = String((hud.get("_go_title_lbl") as Label).text)
+	if (
+		int(gs.get("screen")) == GS.Screen.GAME_OVER
+		and int(gs.get("fail_reason")) == GS.FailReason.THROMBUS
+		and go_title.contains("ТРОМБ")
+	):
+		passed += 1
+
+	# Test 21: Winning during the countdown cancels the helicopter
+	total += 1
+	_start_new_round()
+	call("start_helicopter_event")
+	_enter_screen(GS.Screen.SUCCESS)
+	var countdown_cancelled: bool = not bool(call("is_helicopter_countdown"))
+	if countdown_cancelled:
 		passed += 1
 
 	print("SELFTEST: %d/%d PASS" % [passed, total])
