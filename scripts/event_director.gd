@@ -434,7 +434,7 @@ func _update_active_event(delta: float, sniper_rig: Node) -> void:
 			_insect_pos = vp_size * 0.5 + Vector2(_insect_norm.x * vp_size.x * 0.5, _insect_norm.y * vp_size.y * 0.5)
 			_set_rig_insect_3d(sniper_rig, "fly", _insect_norm, _event_elapsed)
 			_set_rig_extra_tremor(sniper_rig, clampf(_event_elapsed * 0.16, 0.0, 0.90))
-			_add_panic(0.012 * ignore_mult * delta)
+			_add_panic(0.042 * ignore_mult * delta)
 			_sfx_repeat_timer -= delta
 			if _sfx_repeat_timer <= 0.0:
 				_play_sfx("fly", -5.0, _rng.randf_range(0.92, 1.12))
@@ -451,7 +451,7 @@ func _update_active_event(delta: float, sniper_rig: Node) -> void:
 			_set_rig_insect_3d(sniper_rig, "bee", _insect_norm, _event_elapsed)
 			_sweat = minf(_sweat + 0.18 * delta, 1.0)
 			_darkness = minf(_darkness + 0.10 * delta, 0.72)
-			_add_panic(0.018 * ignore_mult * delta)
+			_add_panic(0.056 * ignore_mult * delta)
 			_sfx_repeat_timer -= delta
 			if _sfx_repeat_timer <= 0.0:
 				_play_sfx("bee", -4.0, _rng.randf_range(0.95, 1.06))
@@ -468,7 +468,7 @@ func _update_active_event(delta: float, sniper_rig: Node) -> void:
 			_set_rig_insect_3d(sniper_rig, "mosquito", _insect_norm, _event_elapsed)
 			_capillaries = minf(_capillaries + 0.18 * delta, 1.0)
 			_blood_red = minf(_blood_red + 0.18 * delta, 1.0)
-			_add_panic(0.016 * ignore_mult * delta)
+			_add_panic(0.050 * ignore_mult * delta)
 			_sfx_repeat_timer -= delta
 			if _sfx_repeat_timer <= 0.0:
 				_play_sfx("mosquito", -4.5, _rng.randf_range(0.95, 1.08))
@@ -476,7 +476,7 @@ func _update_active_event(delta: float, sniper_rig: Node) -> void:
 		"call_krusty":
 			_set_rig_insect_3d(sniper_rig, "", Vector2.ZERO, 0.0)
 			if not _is_replying:
-				_add_panic(0.012 * ignore_mult * delta)
+				_add_panic(0.038 * ignore_mult * delta)
 			_update_phone_call(delta, sniper_rig)
 		"dry_eyes":
 			_set_rig_insect_3d(sniper_rig, "", Vector2.ZERO, 0.0)
@@ -484,18 +484,18 @@ func _update_active_event(delta: float, sniper_rig: Node) -> void:
 				_eye_blur = minf(_eye_blur + 0.16 * delta, 1.0)
 			if _has_trait("conjunctivitis"):
 				_conjunctivitis = minf(_conjunctivitis + 0.16 * delta, 1.0)
-			_add_panic(0.012 * ignore_mult * delta)
+			_add_panic(0.038 * ignore_mult * delta)
 		"smoke_break":
 			_set_rig_insect_3d(sniper_rig, "", Vector2.ZERO, 0.0)
 			if _event_elapsed > 12.0:
 				_action_text = "СРОЧНО ПЕРЕКУРИТЬ!"
-				_add_panic(0.028 * delta)
+				_add_panic(0.068 * delta)
 				_set_rig_extra_tremor(sniper_rig, clampf((_event_elapsed - 12.0) * 0.10, 0.0, 1.2))
 		"world_qte":
 			_set_rig_insect_3d(sniper_rig, "", Vector2.ZERO, 0.0)
 			if _event_elapsed > _qte_timeout:
 				_play_sfx("miss", -3.0)
-				_add_panic(0.08)
+				_add_panic(0.10)
 				_clear_active_event(sniper_rig)
 
 
@@ -557,9 +557,12 @@ func _pick_next_random_event() -> String:
 
 
 func _roll_cooldown_for(candidate_id: String) -> float:
+	var cd: float = _rng.randf_range(5.0, 8.0)
 	if _has_trait("sweet_blood") and INSECT_IDS.has(candidate_id):
-		return _rng.randf_range(2.8, 4.8)
-	return _rng.randf_range(5.0, 8.0)
+		cd = _rng.randf_range(2.8, 4.8)
+	if _has_trait("paranoia"):
+		cd *= 0.75
+	return cd
 
 
 func _get_viewport_size() -> Vector2:
@@ -596,7 +599,7 @@ func _has_trait(trait_id: String) -> bool:
 func _add_panic(amount: float) -> void:
 	var gs: Node = _game_state()
 	if gs != null:
-		gs.call("add_panic", amount)
+		gs.call("add_panic", amount, true)
 
 
 func _reduce_panic(amount: float) -> void:

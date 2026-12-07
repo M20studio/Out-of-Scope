@@ -234,7 +234,10 @@ func update_crowd(delta: float) -> void:
 				else:
 					desired_vel = (to_goal / dist_goal) * _walk_speeds[i]
 
-		# Obstacle avoidance steering
+		# World physics obstacle avoidance (detects any StaticBody3D / InteractiveProp on layers 1|2)
+		var world_steer: Vector2 = _steer_around_world(pos, desired_vel)
+
+		# Obstacle avoidance steering (manual fallback list)
 		var obs_force: Vector2 = Vector2.ZERO
 		for obs: Dictionary in _obstacles:
 			var obs_pos: Vector2 = obs["pos"] as Vector2
@@ -259,7 +262,7 @@ func update_crowd(delta: float) -> void:
 		if pos.y < ARENA_Z_MIN + 1.4:
 			border_force.y += (ARENA_Z_MIN + 1.4 - pos.y) * 5.0
 
-		var target_vel: Vector2 = desired_vel + boid_force + obs_force + border_force
+		var target_vel: Vector2 = desired_vel + boid_force + obs_force + world_steer + border_force
 		var max_speed: float = _panic_speeds[i] if panicking else _walk_speeds[i]
 		if _choreo_mode != "":
 			max_speed = 2.1 if _choreo_mode == "toast_ring" else 3.8
@@ -268,7 +271,10 @@ func update_crowd(delta: float) -> void:
 
 		var accel: float = 9.0 if panicking else 4.5
 		vel = vel.lerp(target_vel, clampf(dt * accel, 0.0, 1.0))
-		pos += vel * dt
+		var next_pos: Vector2 = _resolve_world_step(pos, vel * dt)
+		if next_pos.distance_squared_to(pos + vel * dt) > 0.0001:
+			vel *= 0.45
+		pos = next_pos
 
 		# Hard obstacle push-out so NPCs never clip inside props
 		for obs: Dictionary in _obstacles:
@@ -386,10 +392,119 @@ func _choreo_desired_velocity(i: int, pos: Vector2) -> Vector2:
 	return to_target.normalized() * speed
 
 
+func trigger_scatter(origin: Vector3, radius: float, duration: float = 6.0) -> int:
+	var origin_2d: Vector2 = Vector2(origin.x, origin.z)
+	var r2: float = radius * radius
+	var affected: int = 0
+	for i: int in range(_npcs.size()):
+		var npc: NPCScript = _npcs[i]
+		if not is_instance_valid(npc) or not npc.is_alive:
+			continue
+		if npc.pos_2d.distance_squared_to(origin_2d) <= r2:
+			var away: Vector2 = npc.pos_2d - origin_2d
+			var dir: Vector2 = Vector2.RIGHT.rotated(_rng.randf_range(0.0, TAU)) if away.length_squared() < 0.05 else away.normalized()
+			var target_2d: Vector2 = npc.pos_2d + dir * maxf(radius, 6.0)
+			target_2d.x = clampf(target_2d.x, -ARENA_CLAMP + 1.5, ARENA_CLAMP - 1.5)
+			target_2d.y = clampf(target_2d.y, ARENA_Z_MIN + 1.5, ARENA_CLAMP - 1.5)
+			_wait_timers[i] = 0.0
+			_goal_positions[i] = target_2d
+			_goal_timers[i] = maxf(duration, 1.0)
+			npc.vel_2d = dir * _panic_speeds[i]
+			affected += 1
+	return affected
+
+
+func trigger_lure(origin: Vector3, radius: float, duration: float = 6.0) -> int:
+	var origin_2d: Vector2 = Vector2(origin.x, origin.z)
+	var r2: float = radius * radius
+	var affected: int = 0
+	for i: int in range(_npcs.size()):
+		var npc: NPCScript = _npcs[i]
+		if not is_instance_valid(npc) or not npc.is_alive:
+			continue
+		if npc.pos_2d.distance_squared_to(origin_2d) <= r2:
+			var ang: float = _rng.randf_range(0.0, TAU)
+			var offset: Vector2 = Vector2(cos(ang), sin(ang)) * _rng.randf_range(1.2, 3.0)
+			var goal: Vector2 = origin_2d + offset
+			goal.x = clampf(goal.x, -ARENA_CLAMP + 1.5, ARENA_CLAMP - 1.5)
+			goal.y = clampf(goal.y, ARENA_Z_MIN + 1.5, ARENA_CLAMP - 1.5)
+			_wait_timers[i] = 0.0
+			_goal_positions[i] = goal
+			_goal_timers[i] = maxf(duration, 1.0)
+			affected += 1
+	return affected
+
+
 func get_target_position() -> Vector3:
 	if is_instance_valid(_target_npc):
 		return _target_npc.global_position if _target_npc.is_inside_tree() else _target_npc.position
 	return Vector3.ZERO
+
+
+func reassign_target(new_target_dict: Dictionary) -> void:
+	var old_target: NPCScript = _target_npc
+	var candidates: Array[NPCScript] = []
+	for npc: NPCScript in _npcs:
+		if not is_instance_valid(npc) or not npc.is_alive:
+			continue
+		if npc != old_target:
+			candidates.append(npc)
+
+	if is_instance_valid(old_target):
+		old_target.is_target = false
+		if old_target.is_alive:
+			old_target.setup(_make_guest_profile(new_target_dict), false)
+
+	if candidates.is_empty():
+		if is_instance_valid(old_target) and old_target.is_alive:
+			old_target.setup(new_target_dict, true)
+			_target_npc = old_target
+		else:
+			_target_npc = null
+		return
+
+	var picked: NPCScript = candidates[_rng.randi_range(0, candidates.size() - 1)]
+	picked.setup(new_target_dict, true)
+	_target_npc = picked
+
+
+func get_tracker_cluster(count: int = 10) -> Dictionary:
+	if not is_instance_valid(_target_npc) or not _target_npc.is_alive:
+		return {"center": Vector3.ZERO, "radius": 6.0}
+
+	var t_pos: Vector2 = _target_npc.pos_2d
+	var candidates: Array[Dictionary] = []
+	for npc: NPCScript in _npcs:
+		if not is_instance_valid(npc) or not npc.is_alive:
+			continue
+		candidates.append({
+			"pos": npc.pos_2d,
+			"dist_sq": npc.pos_2d.distance_squared_to(t_pos),
+		})
+
+	if candidates.is_empty():
+		return {"center": get_target_position(), "radius": 6.0}
+
+	candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return float(a["dist_sq"]) < float(b["dist_sq"])
+	)
+
+	var take: int = mini(maxi(count, 1), candidates.size())
+	var sum_pos: Vector2 = Vector2.ZERO
+	for i: int in range(take):
+		sum_pos += candidates[i]["pos"] as Vector2
+	var center_2d: Vector2 = sum_pos / float(take)
+
+	var max_r: float = 0.0
+	for i: int in range(take):
+		var d: float = (candidates[i]["pos"] as Vector2).distance_to(center_2d)
+		if d > max_r:
+			max_r = d
+
+	return {
+		"center": Vector3(center_2d.x, 0.0, center_2d.y),
+		"radius": maxf(max_r + 1.5, 4.5),
+	}
 
 
 func raycast_npcs(ray_origin: Vector3, ray_dir: Vector3, max_dist: float) -> Dictionary:
@@ -561,12 +676,17 @@ func _make_lookalike_profile(target: Dictionary, idx: int) -> Dictionary:
 		acc = target_acc
 		habit = target_habit
 
+	var umb_col: Color = _random_umbrella_color()
+	if habit == target_habit and target.has("umbrella_color"):
+		umb_col = target.get("umbrella_color") as Color
+
 	return {
 		"coat_color": coat,
 		"hat_type": hat_type,
 		"hat_color": hat_color,
 		"accessory": acc,
 		"habit_id": habit,
+		"umbrella_color": umb_col,
 		"skin_color": SKIN_TONES[_rng.randi_range(0, SKIN_TONES.size() - 1)],
 		"hair_color": HAIR_TONES[_rng.randi_range(0, HAIR_TONES.size() - 1)],
 	}
@@ -614,12 +734,17 @@ func _make_guest_profile(target: Dictionary) -> Dictionary:
 	if coat.is_equal_approx(target_coat) and hat_type == target_hat_type and habit == target_habit:
 		coat = _pick_different_coat(target_coat)
 
+	var umb_col: Color = _random_umbrella_color()
+	if habit == target_habit and target.has("umbrella_color"):
+		umb_col = target.get("umbrella_color") as Color
+
 	return {
 		"coat_color": coat,
 		"hat_type": hat_type,
 		"hat_color": hat_color,
 		"accessory": acc,
 		"habit_id": habit,
+		"umbrella_color": umb_col,
 		"skin_color": SKIN_TONES[_rng.randi_range(0, SKIN_TONES.size() - 1)],
 		"hair_color": HAIR_TONES[_rng.randi_range(0, HAIR_TONES.size() - 1)],
 	}
@@ -647,3 +772,92 @@ func _pick_different_habit(avoid_id: String) -> Dictionary:
 		if String(hb["id"]) != avoid_id:
 			choices.append(hb)
 	return choices[_rng.randi_range(0, choices.size() - 1)]
+
+
+func _steer_around_world(pos: Vector2, desired_vel: Vector2) -> Vector2:
+	if desired_vel.length_squared() < 0.01 or not is_inside_tree():
+		return Vector2.ZERO
+	var world: World3D = get_world_3d()
+	if world == null:
+		return Vector2.ZERO
+	var space: PhysicsDirectSpaceState3D = world.direct_space_state
+	if space == null:
+		return Vector2.ZERO
+
+	var dir_2d: Vector2 = desired_vel.normalized()
+	var origin: Vector3 = Vector3(pos.x, 0.9, pos.y)
+	var center_hit: Dictionary = _ray_world_2d(space, origin, dir_2d, 1.75)
+	if center_hit.is_empty():
+		return Vector2.ZERO
+
+	var left_dir: Vector2 = dir_2d.rotated(-0.62)
+	var right_dir: Vector2 = dir_2d.rotated(0.62)
+	var left_hit: Dictionary = _ray_world_2d(space, origin, left_dir, 1.55)
+	var right_hit: Dictionary = _ray_world_2d(space, origin, right_dir, 1.55)
+
+	var tangent: Vector2
+	if left_hit.is_empty() and not right_hit.is_empty():
+		tangent = left_dir
+	elif right_hit.is_empty() and not left_hit.is_empty():
+		tangent = right_dir
+	else:
+		var hit_normal_3d: Vector3 = center_hit.get("normal", Vector3.ZERO) as Vector3
+		var hit_normal: Vector2 = Vector2(hit_normal_3d.x, hit_normal_3d.z)
+		if hit_normal.length_squared() > 0.01:
+			var perp_a: Vector2 = Vector2(-hit_normal.y, hit_normal.x).normalized()
+			tangent = perp_a if perp_a.dot(dir_2d) >= 0.0 else -perp_a
+		else:
+			tangent = left_dir
+
+	var hit_dist: float = origin.distance_to(center_hit["position"] as Vector3)
+	var urgency: float = clampf((1.75 - hit_dist) / 1.75, 0.2, 1.0)
+	return tangent * (7.5 * urgency)
+
+
+func _resolve_world_step(pos: Vector2, step: Vector2) -> Vector2:
+	var step_len: float = step.length()
+	if step_len < 0.0001 or not is_inside_tree():
+		return pos + step
+	var world: World3D = get_world_3d()
+	if world == null:
+		return pos + step
+	var space: PhysicsDirectSpaceState3D = world.direct_space_state
+	if space == null:
+		return pos + step
+
+	var dir_2d: Vector2 = step / step_len
+	var origin: Vector3 = Vector3(pos.x, 0.9, pos.y)
+	var hit: Dictionary = _ray_world_2d(space, origin, dir_2d, step_len + 0.38)
+	if hit.is_empty():
+		return pos + step
+
+	var hit_pos: Vector3 = hit["position"] as Vector3
+	var hit_dist: float = Vector2(hit_pos.x - pos.x, hit_pos.z - pos.y).length()
+	var safe_dist: float = maxf(0.0, hit_dist - 0.38)
+	var normal_3d: Vector3 = hit.get("normal", Vector3.ZERO) as Vector3
+	var normal_2d: Vector2 = Vector2(normal_3d.x, normal_3d.z)
+	if normal_2d.length_squared() > 0.01:
+		normal_2d = normal_2d.normalized()
+		var slide: Vector2 = step - normal_2d * minf(0.0, step.dot(normal_2d))
+		return pos + dir_2d * minf(safe_dist, step_len) + slide * 0.35
+	return pos + dir_2d * minf(safe_dist, step_len)
+
+
+func _ray_world_2d(space: PhysicsDirectSpaceState3D, origin: Vector3, dir_2d: Vector2, length: float) -> Dictionary:
+	var end_pos: Vector3 = origin + Vector3(dir_2d.x, 0.0, dir_2d.y) * length
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(origin, end_pos, 3)
+	query.collide_with_areas = false
+	query.collide_with_bodies = true
+	return space.intersect_ray(query)
+
+
+func _random_umbrella_color() -> Color:
+	var palette: Array[Color] = [
+		Color(0.14, 0.14, 0.16),
+		Color(0.95, 0.78, 0.12),
+		Color(0.18, 0.42, 0.85),
+		Color(0.14, 0.62, 0.30),
+		Color(0.84, 0.18, 0.18),
+		Color(0.56, 0.22, 0.78),
+	]
+	return palette[_rng.randi_range(0, palette.size() - 1)]

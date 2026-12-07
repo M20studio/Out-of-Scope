@@ -1,4 +1,4 @@
-[gd_resource type="QuadMesh" format=3]
+[gd_resource type="QuadMesh" format=3 uid="uid://nf1yxb7pb82u"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_2ftm5"]
 transparency = 1

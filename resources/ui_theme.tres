@@ -1,4 +1,4 @@
-[gd_resource type="Theme" format=3]
+[gd_resource type="Theme" format=3 uid="uid://r11323rdxr78"]
 
 [sub_resource type="SystemFont" id="SystemFont_fgeqy"]
 font_names = PackedStringArray("Arial Black", "Impact", "Segoe UI Black", "Bahnschrift", "Arial")

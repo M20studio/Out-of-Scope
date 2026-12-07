@@ -1,12 +1,11 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://bx3gylx0pruoy"]
 
-[ext_resource type="Environment" path="res://resources/main_env.tres" id="1_x8ypv"]
-[ext_resource type="Script" path="res://scripts/crowd.gd" id="2_bmd0e"]
-[ext_resource type="Script" path="res://scripts/event_director.gd" id="3_rucmf"]
-[ext_resource type="Script" path="res://scripts/main.gd" id="4_maingd"]
+[ext_resource type="Environment" uid="uid://k30xarb4kkm" path="res://resources/main_env.tres" id="1_x8ypv"]
+[ext_resource type="Script" uid="uid://bso7kj4tase3v" path="res://scripts/crowd.gd" id="2_bmd0e"]
+[ext_resource type="Script" uid="uid://bjq4rpky3hjk2" path="res://scripts/event_director.gd" id="3_rucmf"]
+[ext_resource type="Script" uid="uid://bfff44jyisqfj" path="res://scripts/main.gd" id="4_maingd"]
 [ext_resource type="PackedScene" path="res://scenes/menu_sniper.tscn" id="5_ycdy4"]
 [ext_resource type="PackedScene" path="res://scenes/mansion.tscn" id="7_vivmo"]
-[ext_resource type="Script" path="res://scripts/world_director.gd" id="9_kek77"]
 [ext_resource type="PackedScene" path="res://scenes/sniper_rig.tscn" id="9_yaehf"]
 [ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="11_cegan"]
 
@@ -34,6 +33,3 @@ script = ExtResource("3_rucmf")
 [node name="SniperRig" parent="." unique_id=1630085882 instance=ExtResource("9_yaehf")]
 
 [node name="Hud" parent="." unique_id=150521368 instance=ExtResource("11_cegan")]
-
-[node name="WorldDirector" type="Node" parent="." unique_id=75752241]
-script = ExtResource("9_kek77")

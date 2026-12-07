@@ -5,16 +5,16 @@ enum Mode { RANDOM, SANDBOX }
 enum Screen { MENU, MODE_SELECT, SANDBOX_SETUP, WANTED, PLAYING, SUCCESS, GAME_OVER }
 enum FailReason { NONE, NO_AMMO, TIME_UP, HEART_ATTACK, THROMBUS, HELICOPTER }
 
+signal settings_changed
+
 const ROUND_DURATION: float = 300.0
 const MAX_AMMO: int = 5
 const MAX_PILLS: int = 1
+const EXTERNAL_PANIC_CAP: float = 0.88
 
-## Пульс: базовый BPM в покое и потолок паники.
-const BASE_BPM: float = 72.0
-const MAX_BPM: float = 196.0
-## Anti-BS: максимум +32 BPM за скользящие 5 секунд от внешних событий.
-const ANTI_BS_WINDOW: float = 5.0
-const ANTI_BS_CAP: float = 32.0
+const LOCATIONS: Array[Dictionary] = [
+	{"id": "mansion", "title": "Особняк"},
+]
 
 const TRAIT_ORDER: Array[String] = [
 	"tremor",
@@ -24,6 +24,10 @@ const TRAIT_ORDER: Array[String] = [
 	"coffee",
 	"hypochondriac",
 	"sweet_blood",
+	"sclerosis",
+	"hiccups",
+	"paranoia",
+	"heavy_breath",
 ]
 
 const TRAIT_DEFS: Dictionary = {
@@ -54,6 +58,22 @@ const TRAIT_DEFS: Dictionary = {
 	"sweet_blood": {
 		"title": "Сладкая кровь",
 		"desc": "Мухи, пчёлы и комары прилетают вдвое чаще.",
+	},
+	"sclerosis": {
+		"title": "Склероз",
+		"desc": "Трекер обновляется на 5 секунд реже.",
+	},
+	"hiccups": {
+		"title": "Икота",
+		"desc": "Периодический резкий подброс прицела вверх.",
+	},
+	"paranoia": {
+		"title": "Паранойя",
+		"desc": "Отвлекающие события происходят на 25% чаще.",
+	},
+	"heavy_breath": {
+		"title": "Одышка",
+		"desc": "Запас задержки дыхания расходуется быстрее.",
 	},
 }
 
@@ -99,8 +119,8 @@ const HABIT_OPTIONS: Array[Dictionary] = [
 	{
 		"id": "umbrella",
 		"accessory": "umbrella",
-		"acc_name": "розовый трость-зонт",
-		"text": "Ходит с раскрытым розовым зонтом даже в солнце.",
+		"acc_name": "трость-зонт",
+		"text": "Всегда ходит под зонтом, даже в солнце.",
 	},
 	{
 		"id": "dances",
@@ -116,8 +136,35 @@ const HABIT_OPTIONS: Array[Dictionary] = [
 	},
 ]
 
+const SETTINGS_PATH: String = "user://settings.cfg"
+
+const UMBRELLA_COLORS: Array[Dictionary] = [
+	{"name": "чёрный", "prep": "чёрным", "color": Color(0.14, 0.14, 0.16)},
+	{"name": "жёлтый", "prep": "жёлтым", "color": Color(0.95, 0.78, 0.12)},
+	{"name": "синий", "prep": "синим", "color": Color(0.18, 0.42, 0.85)},
+	{"name": "зелёный", "prep": "зелёным", "color": Color(0.14, 0.62, 0.30)},
+	{"name": "красный", "prep": "красным", "color": Color(0.84, 0.18, 0.18)},
+	{"name": "фиолетовый", "prep": "фиолетовым", "color": Color(0.56, 0.22, 0.78)},
+]
+
+const PROFESSIONS: Array[String] = [
+	"дегустатор трюфелей",
+	"коллекционер ложек",
+	"бывший бухгалтер мафии",
+	"эксперт по диванам",
+	"почётный суетолог",
+	"мастер спорта по домино",
+	"владелец трёх голубей",
+	"критик фуршетов",
+]
+
 var screen: Screen = Screen.MENU
 var mode: Mode = Mode.RANDOM
+var selected_location: String = "random"
+var active_location: String = "mansion"
+var window_mode: int = 0
+var music_volume: float = 70.0
+var shadows_enabled: bool = true
 var enabled_traits: Dictionary = {
 	"tremor": true,
 	"dry_eyes": true,
@@ -143,16 +190,72 @@ var current_target: Dictionary = {}
 
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
-## Внешний пульс от глобальных событий уровня (под Anti-BS капом) и от действий снайпера.
-var external_bpm: float = 0.0
-var action_bpm: float = 0.0
-var _ext_window_bpm: float = 0.0
-var _ext_window_time: float = 0.0
-
 
 func _ready() -> void:
 	rng.randomize()
+	load_settings()
 	generate_next_target()
+
+
+func load_settings() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load(SETTINGS_PATH) == OK:
+		window_mode = clampi(int(cfg.get_value("display", "window_mode", 0)), 0, 2)
+		music_volume = clampf(float(cfg.get_value("audio", "music_volume", 70.0)), 0.0, 100.0)
+		shadows_enabled = bool(cfg.get_value("display", "shadows_enabled", true))
+	if not DisplayServer.get_name().begins_with("headless"):
+		apply_window_mode(window_mode, false)
+	set_music_volume(music_volume, false)
+
+
+func save_settings() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("display", "window_mode", window_mode)
+	cfg.set_value("display", "shadows_enabled", shadows_enabled)
+	cfg.set_value("audio", "music_volume", music_volume)
+	cfg.save(SETTINGS_PATH)
+
+
+func apply_window_mode(mode_idx: int, persist: bool = true) -> void:
+	window_mode = clampi(mode_idx, 0, 2)
+	if not DisplayServer.get_name().begins_with("headless"):
+		match window_mode:
+			0:
+				DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+				DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS, false)
+			1:
+				DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+				DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS, true)
+			2:
+				DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN)
+				DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS, false)
+	if persist:
+		save_settings()
+
+
+func set_music_volume(percent: float, persist: bool = true) -> void:
+	music_volume = clampf(percent, 0.0, 100.0)
+	var sfx: Node = get_node_or_null("/root/Sfx")
+	if sfx != null and sfx.has_method("set_music_volume"):
+		sfx.call("set_music_volume", music_volume)
+	if persist:
+		save_settings()
+
+
+func set_shadows_enabled(enabled: bool, persist: bool = true) -> void:
+	shadows_enabled = enabled
+	if persist:
+		save_settings()
+	settings_changed.emit()
+
+
+func resolve_round_location() -> String:
+	if mode == Mode.RANDOM or selected_location == "random":
+		var entry: Dictionary = LOCATIONS[rng.randi_range(0, LOCATIONS.size() - 1)]
+		active_location = String(entry["id"])
+	else:
+		active_location = selected_location
+	return active_location
 
 
 func has_trait(id: String) -> bool:
@@ -208,7 +311,6 @@ func reset_round() -> void:
 	panic = 0.0
 	pill_heal_remaining = 0.0
 	fail_reason = FailReason.NONE
-	reset_bpm()
 
 
 func use_pill() -> bool:
@@ -227,7 +329,7 @@ func update_panic_recovery(delta: float, is_calm: bool) -> void:
 		pill_heal_remaining -= heal_step
 		panic = maxf(0.0, panic - heal_step)
 	elif is_calm and panic > 0.0:
-		panic = maxf(0.0, panic - 0.008 * delta)
+		panic = maxf(0.0, panic - 0.0012 * delta)
 
 
 func generate_next_target() -> void:
@@ -248,8 +350,20 @@ func generate_next_target() -> void:
 		Color(0.82, 0.72, 0.35),
 		Color(0.75, 0.25, 0.12),
 	]
+	var umb: Dictionary = UMBRELLA_COLORS[rng.randi_range(0, UMBRELLA_COLORS.size() - 1)]
+	var acc_name: String = String(habit["acc_name"])
+	var habit_text: String = String(habit["text"])
+	if String(habit["id"]) == "umbrella":
+		acc_name = "%s трость-зонт" % String(umb["name"])
+		habit_text = "Всегда ходит под %s зонтом, даже в солнце." % String(umb["prep"])
+
+	var age: int = rng.randi_range(28, 72)
+	var profession: String = PROFESSIONS[rng.randi_range(0, PROFESSIONS.size() - 1)]
+
 	current_target = {
 		"name": fname + " " + lname,
+		"age": age,
+		"profession": profession,
 		"bounty": bounty,
 		"coat_color": coat["color"],
 		"coat_name": coat["name"],
@@ -257,9 +371,12 @@ func generate_next_target() -> void:
 		"hat_color": hat["color"],
 		"hat_name": hat["name"],
 		"accessory": habit["accessory"],
-		"acc_name": habit["acc_name"],
+		"acc_name": acc_name,
 		"habit_id": habit["id"],
-		"habit_text": habit["text"],
+		"habit_text": habit_text,
+		"umbrella_color": umb["color"],
+		"umbrella_color_name": umb["name"],
+		"umbrella_color_prep": umb["prep"],
 		"skin_color": skin_tones[rng.randi_range(0, skin_tones.size() - 1)],
 		"hair_color": hair_tones[rng.randi_range(0, hair_tones.size() - 1)],
 	}
@@ -269,59 +386,16 @@ func get_tracker_interval() -> float:
 	var elapsed: float = clampf(ROUND_DURATION - time_left, 0.0, ROUND_DURATION)
 	var minutes_passed: int = int(floorf(elapsed / 60.0))
 	var interval: float = 30.0 - float(minutes_passed) * 5.0
+	if has_trait("sclerosis"):
+		interval += 5.0
 	return maxf(interval, 10.0)
 
 
-func add_panic(delta_panic: float) -> void:
+func add_panic(delta_panic: float, is_external: bool = false) -> void:
 	var mult: float = 1.7 if has_trait("hypochondriac") else 1.0
-	panic = clampf(panic + delta_panic * mult, 0.0, 1.0)
-
-
-## Внешний пульс (глобальные события уровня). Единственный разрешённый путь для WorldDirector.
-## Возвращает, сколько BPM реально начислено после Anti-BS капа (+32 BPM за 5 с).
-func add_external_bpm(amount: float) -> float:
-	if amount <= 0.0:
-		return 0.0
-	if _ext_window_time <= 0.0:
-		_ext_window_time = ANTI_BS_WINDOW
-		_ext_window_bpm = 0.0
-	var allowed: float = clampf(ANTI_BS_CAP - _ext_window_bpm, 0.0, ANTI_BS_CAP)
-	var granted: float = minf(amount, allowed)
-	_ext_window_bpm += granted
-	external_bpm = clampf(external_bpm + granted, 0.0, ANTI_BS_CAP)
-	return granted
-
-
-## Пульс от личных действий снайпера. НЕ под Anti-BS капом и НЕ должен использоваться
-## глобальными событиями уровня (им разрешён только add_external_bpm).
-func add_action_bpm(amount: float) -> float:
-	var before: float = action_bpm
-	action_bpm = clampf(action_bpm + amount, 0.0, ANTI_BS_CAP * 2.0)
-	return action_bpm - before
-
-
-func update_bpm(delta: float) -> void:
-	if delta <= 0.0:
-		return
-	if _ext_window_time > 0.0:
-		_ext_window_time = maxf(_ext_window_time - delta, 0.0)
-		if _ext_window_time <= 0.0:
-			_ext_window_bpm = 0.0
-	# Пульс плавно успокаивается, чтобы события не копили BPM навсегда.
-	external_bpm = move_toward(external_bpm, 0.0, 4.0 * delta)
-	action_bpm = move_toward(action_bpm, 0.0, 8.0 * delta)
-
-
-func get_pulse_bpm() -> float:
-	return clampf(
-		BASE_BPM + panic * (MAX_BPM - BASE_BPM) + external_bpm + action_bpm,
-		BASE_BPM,
-		MAX_BPM + ANTI_BS_CAP
-	)
-
-
-func reset_bpm() -> void:
-	external_bpm = 0.0
-	action_bpm = 0.0
-	_ext_window_bpm = 0.0
-	_ext_window_time = 0.0
+	var next_panic: float = panic + delta_panic * mult
+	if is_external and delta_panic > 0.0:
+		var cap: float = maxf(panic, EXTERNAL_PANIC_CAP)
+		panic = clampf(next_panic, 0.0, cap)
+	else:
+		panic = clampf(next_panic, 0.0, 1.0)

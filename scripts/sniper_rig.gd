@@ -45,6 +45,7 @@ var _jerk_timer: float = 0.0
 
 var _panic_attack_timer: float = 0.0
 var _exhale_penalty_timer: float = 0.0
+var _hiccup_timer: float = 14.0
 var _fly_agitation: bool = false
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
@@ -132,7 +133,8 @@ func update_aim(delta: float, hold_breath_input: bool = false) -> void:
 		breath_stamina = minf(1.0, breath_stamina + 0.04 * delta)
 	elif hold_breath_input and breath_stamina > 0.0:
 		is_holding_breath = true
-		breath_stamina = maxf(0.0, breath_stamina - 0.30 * delta)
+		var drain_rate: float = 0.38 if (gs != null and bool(gs.call("has_trait", "heavy_breath"))) else 0.30
+		breath_stamina = maxf(0.0, breath_stamina - drain_rate * delta)
 		if breath_stamina <= 0.0:
 			is_holding_breath = false
 			_exhale_penalty_timer = 2.6
@@ -147,6 +149,12 @@ func update_aim(delta: float, hold_breath_input: bool = false) -> void:
 	var round_progress: float = clampf((300.0 - time_left_val) / 300.0, 0.0, 1.0)
 	var has_tremor: bool = bool(gs.call("has_trait", "tremor")) if gs != null else false
 	var has_coffee: bool = bool(gs.call("has_trait", "coffee")) if gs != null else false
+	var has_hiccups: bool = bool(gs.call("has_trait", "hiccups")) if gs != null else false
+	if has_hiccups:
+		_hiccup_timer -= delta
+		if _hiccup_timer <= 0.0:
+			_hiccup_timer = randf_range(11.0, 17.0)
+			add_kick(Vector2(randf_range(-0.15, 0.15), 1.05))
 
 	var stability_mult: float = 1.0
 	if is_holding_breath:

@@ -1,23 +1,31 @@
 extends Node3D
 ## Логика двора Особняка (вся 3D-геометрия, коллизии, фон и эффекты живут физически в scenes/mansion.tscn).
 
-signal prop_shot(prop_id: String)
-
 const ARENA_HALF: float = 22.0
-## Якорь «танцпола» для события с папарацци.
-const DANCE_FLOOR_POS: Vector3 = Vector3(0.0, 0.0, 5.2)
 
 var obstacles: Array[Dictionary] = []
 var poi_list: Array[Vector3] = []
 
-## Съёмные пропы уровня: id -> StaticBody3D. Если проп сбит, id попадает в Main.cleared_flags.
-var shootable_props: Dictionary = {}
+@onready var _tracker_ring: MeshInstance3D = $TrackerRing
+@onready var _tracker_disc: MeshInstance3D = $TrackerRing/TrackerDisc
+@onready var _confetti: CPUParticles3D = $ConfettiParticles
 
+var _tracker_ring_mat: StandardMaterial3D = null
+var _tracker_disc_mat: StandardMaterial3D = null
+var _pulse_time: float = 0.0
+var _tracker_base_scale: float = 1.0
+var _interactive_props: Array[InteractiveProp] = []
+var _water_mesh: MeshInstance3D = null
+var _water_time: float = 0.0
+
+## Папарацци: локальные вспышки без стробоскопа.
 var _flash_lights: Array[OmniLight3D] = []
 var _flash_energy: Array[float] = []
 var _flash_cooldown: float = 0.0
 var _paparazzi_time: float = 0.0
 var _paparazzi_rng: RandomNumberGenerator = RandomNumberGenerator.new()
+
+## Поливалки газона.
 var _sprinkler_particles: CPUParticles3D = null
 
 ## Вертолёт-апокалипсис и взрыв особняка.
@@ -30,20 +38,53 @@ var _explosion_light: OmniLight3D = null
 var _explosion_energy: float = 0.0
 var _explosion_particles: CPUParticles3D = null
 
-@onready var _tracker_ring: MeshInstance3D = $TrackerRing
-@onready var _tracker_disc: MeshInstance3D = $TrackerRing/TrackerDisc
-@onready var _confetti: CPUParticles3D = $ConfettiParticles
-
-var _tracker_ring_mat: StandardMaterial3D = null
-var _tracker_disc_mat: StandardMaterial3D = null
-var _pulse_time: float = 0.0
+## Якорь «танцпола» для события с папарацци.
+const DANCE_FLOOR_POS: Vector3 = Vector3(0.0, 0.0, 5.2)
 
 
 func _ready() -> void:
 	_init_navigation_data()
-	_spawn_level_props()
+	_ensure_interactive_props()
+	_water_mesh = get_node_or_null("CentralFountain/FountainWater/WaterDisc_0") as MeshInstance3D
+	_populate_grass_multimesh()
 	_create_flash_lights()
 	_create_sprinklers()
+
+
+func _populate_grass_multimesh() -> void:
+	var mmi := get_node_or_null("MansionModels/GrassMultiMesh") as MultiMeshInstance3D
+	if mmi == null or mmi.multimesh != null:
+		return
+	var blade := PrismMesh.new()
+	blade.size = Vector3(0.09, 0.24, 0.06)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = blade
+	var patches: Array[Rect2] = [
+		Rect2(-18.5, 4.2, 13.0, 13.0),
+		Rect2(5.5, 4.2, 13.0, 13.0),
+		Rect2(-18.5, -13.2, 13.0, 9.0),
+		Rect2(5.5, -13.2, 13.0, 9.0),
+	]
+	var per_patch: int = 380
+	mm.instance_count = patches.size() * per_patch
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4207
+	var idx: int = 0
+	for r: Rect2 in patches:
+		for _j: int in range(per_patch):
+			var gx: float = rng.randf_range(r.position.x, r.position.x + r.size.x)
+			var gz: float = rng.randf_range(r.position.y, r.position.y + r.size.y)
+			if Vector2(gx, gz).distance_to(Vector2(12.0, 10.0)) < 3.2:
+				gx -= 4.5
+			var sc: float = rng.randf_range(0.75, 1.35)
+			var b := Basis().rotated(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(1.0, sc, 1.0))
+			mm.set_instance_transform(idx, Transform3D(b, Vector3(gx, 0.12 * sc, gz)))
+			var shade: float = rng.randf_range(0.82, 1.18)
+			mm.set_instance_color(idx, Color(0.26 * shade, 0.50 * shade, 0.22 * shade))
+			idx += 1
+	mmi.multimesh = mm
 	if _tracker_ring != null:
 		var base_ring_mat: Material = _tracker_ring.material_override
 		if base_ring_mat is StandardMaterial3D:
@@ -59,13 +100,15 @@ func _ready() -> void:
 func build_world() -> void:
 	# Совместимость: сцена уже физически загружена из scenes/mansion.tscn
 	_init_navigation_data()
+	_ensure_interactive_props()
 
 
-func show_tracker_ping(world_pos: Vector3) -> void:
+func show_tracker_ping(world_pos: Vector3, radius: float = 6.0) -> void:
 	if _tracker_ring == null:
 		return
+	_tracker_base_scale = maxf(radius, 1.5) / 1.32
 	_tracker_ring.position = Vector3(world_pos.x, 0.08, world_pos.z)
-	_tracker_ring.scale = Vector3.ONE
+	_tracker_ring.scale = Vector3(_tracker_base_scale, 1.0, _tracker_base_scale)
 	_tracker_ring.visible = true
 	_pulse_time = 0.0
 	_apply_tracker_pulse(0.0)
@@ -80,6 +123,9 @@ func update_effects(delta: float) -> void:
 	if _tracker_ring != null and _tracker_ring.visible:
 		_pulse_time += delta * 4.5
 		_apply_tracker_pulse(_pulse_time)
+	if _water_mesh != null:
+		_water_time += delta
+		_water_mesh.position.y = 0.42 + sin(_water_time * 2.2) * 0.012
 	_update_flashes(delta)
 	_update_helicopter(delta)
 	_update_explosion(delta)
@@ -118,9 +164,142 @@ func raycast_world_obstruction(ray_origin: Vector3, ray_dir: Vector3, max_dist: 
 	return clampf(ray_origin.distance_to(hit_pos), 0.0, max_dist)
 
 
+func raycast_interactive_prop(ray_origin: Vector3, ray_dir: Vector3, max_dist: float) -> Dictionary:
+	if max_dist <= 0.0 or ray_dir.length_squared() <= 0.000001 or not is_inside_tree():
+		return {"hit": false}
+	var world: World3D = get_world_3d()
+	if world == null:
+		return {"hit": false}
+	var space: PhysicsDirectSpaceState3D = world.direct_space_state
+	if space == null:
+		return {"hit": false}
+
+	var dir: Vector3 = ray_dir.normalized()
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+		ray_origin,
+		ray_origin + dir * max_dist,
+		InteractiveProp.LAYER_PROP
+	)
+	query.collide_with_areas = false
+	query.collide_with_bodies = true
+	var result: Dictionary = space.intersect_ray(query)
+	if result.is_empty():
+		return {"hit": false}
+	var collider: Object = result.get("collider")
+	if not (collider is InteractiveProp):
+		return {"hit": false}
+	var prop: InteractiveProp = collider as InteractiveProp
+	var hit_pos: Vector3 = result["position"] as Vector3
+	return {
+		"hit": true,
+		"prop": prop,
+		"distance": ray_origin.distance_to(hit_pos),
+		"hit_pos": hit_pos,
+		"core_hit": prop.ray_hits_core(ray_origin, dir, max_dist),
+	}
+
+
+func get_interactive_props() -> Array[InteractiveProp]:
+	return _interactive_props
+
+
+func _ensure_interactive_props() -> void:
+	_interactive_props.clear()
+	var container: Node3D = get_node_or_null("InteractiveProps") as Node3D
+	if container != null:
+		for child: Node in container.get_children():
+			if child is InteractiveProp:
+				_interactive_props.append(child as InteractiveProp)
+		if not _interactive_props.is_empty():
+			return
+	else:
+		container = Node3D.new()
+		container.name = "InteractiveProps"
+		add_child(container)
+
+	var specs: Array[Dictionary] = [
+		{
+			"id": &"gazebo_bell",
+			"label": "Колокол беседки",
+			"pos": Vector3(9.8, 0.0, 7.8),
+			"template": InteractiveProp.Template.LURE_NOISE,
+			"color": Color(0.85, 0.65, 0.20),
+			"core_radius": 0.35,
+			"core_height": 0.70,
+		},
+		{
+			"id": &"fountain_valve",
+			"label": "Вентиль фонтана",
+			"pos": Vector3(0.0, 0.0, 2.95),
+			"template": InteractiveProp.Template.STATE_TOGGLE_CLEAR,
+			"color": Color(0.75, 0.22, 0.20),
+			"core_radius": 0.30,
+			"core_height": 0.50,
+		},
+		{
+			"id": &"umbrella",
+			"label": "Зонт-стойка",
+			"pos": Vector3(12.0, 0.0, 13.2),
+			"template": InteractiveProp.Template.STATE_TOGGLE_CLEAR,
+			"color": Color(0.86, 0.22, 0.52),
+			"core_radius": 0.40,
+			"core_height": 2.40,
+		},
+		{
+			"id": &"garlands",
+			"label": "Гирлянды",
+			"pos": Vector3(0.0, 2.60, 6.2),
+			"template": InteractiveProp.Template.STATE_TOGGLE_CLEAR,
+			"color": Color(1.0, 0.85, 0.30),
+			"core_radius": 0.45,
+			"core_height": 0.60,
+		},
+		{
+			"id": &"decoy_vase",
+			"label": "Хрустальная ваза",
+			"pos": Vector3(-11.0, 0.96, -4.0),
+			"template": InteractiveProp.Template.DECOY_TRAP,
+			"color": Color(0.45, 0.78, 0.92),
+			"core_radius": 0.30,
+			"core_height": 0.72,
+		},
+	]
+
+	for s: Dictionary in specs:
+		var prop: InteractiveProp = InteractiveProp.new()
+		prop.name = String(s["id"])
+		prop.position = s["pos"] as Vector3
+		prop.configure(s["template"] as InteractiveProp.Template, {
+			"prop_id": s["id"],
+			"prop_label": s["label"],
+			"core_radius": float(s["core_radius"]),
+			"core_height": float(s["core_height"]),
+			"event_flag": s["id"],
+		})
+		var hinge := Node3D.new()
+		hinge.name = InteractiveProp.HINGE_NAME
+		prop.add_child(hinge)
+
+		var mesh_inst := MeshInstance3D.new()
+		var cyl := CylinderMesh.new()
+		cyl.top_radius = float(s["core_radius"]) * 0.85
+		cyl.bottom_radius = float(s["core_radius"])
+		cyl.height = float(s["core_height"])
+		mesh_inst.mesh = cyl
+		mesh_inst.position = Vector3(0.0, float(s["core_height"]) * 0.5, 0.0)
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = s["color"] as Color
+		mat.roughness = 0.35
+		mesh_inst.material_override = mat
+		hinge.add_child(mesh_inst)
+
+		container.add_child(prop)
+		_interactive_props.append(prop)
+
+
 func _apply_tracker_pulse(t: float) -> void:
 	var wave: float = 0.5 + 0.5 * sin(t)
-	var ring_scale: float = lerpf(0.92, 1.24, wave)
+	var ring_scale: float = _tracker_base_scale * lerpf(0.96, 1.06, wave)
 	_tracker_ring.scale = Vector3(ring_scale, 1.0, ring_scale)
 	if _tracker_ring_mat != null:
 		_tracker_ring_mat.albedo_color.a = lerpf(0.70, 1.0, wave)
@@ -137,8 +316,15 @@ func _init_navigation_data() -> void:
 		obstacles.append({"pos": Vector2(tx - 1.2, -4.0), "radius": 1.60})
 		obstacles.append({"pos": Vector2(tx + 1.2, -4.0), "radius": 1.60})
 		obstacles.append({"pos": Vector2(tx, -4.0), "radius": 1.65})
-	# Беседка
-	obstacles.append({"pos": Vector2(12.0, 10.0), "radius": 3.55})
+	# Беседка: проходимая внутрь, препятствия только по 6 колоннам
+	var gazebo_center := Vector2(12.0, 10.0)
+	for g_idx: int in range(6):
+		var ang: float = deg_to_rad(float(g_idx) * 60.0 - 135.0)
+		obstacles.append({"pos": gazebo_center + Vector2(cos(ang), sin(ang)) * 2.65, "radius": 0.55})
+	# Скамейки у площади
+	for sx: float in [-5.3, 5.3]:
+		for sz: float in [-5.3, 5.3]:
+			obstacles.append({"pos": Vector2(sx, sz), "radius": 1.25})
 	# Фасад и лестница особняка
 	for ox: int in range(-15, 16, 3):
 		obstacles.append({"pos": Vector2(float(ox), -17.2), "radius": 2.4})
@@ -167,193 +353,22 @@ func _init_navigation_data() -> void:
 		Vector3(8.4, 0.0, -4.0),
 		Vector3(-11.0, 0.0, -7.2),
 		Vector3(11.0, 0.0, -7.2),
-		Vector3(7.8, 0.0, 10.0),
+		Vector3(12.0, 0.0, 10.0),
+		Vector3(8.6, 0.0, 7.6),
 		Vector3(-10.5, 0.0, 9.5),
 		Vector3(0.0, 0.0, -12.8),
 		Vector3(-12.5, 0.0, 1.5),
 		Vector3(13.5, 0.0, 1.5),
+		get_wine_stand_approach(),
 	]
 
 
-## --- Пропы уровня, сбиваемые снайпером (Main.cleared_flags) ---
-
-func _spawn_level_props() -> void:
-	shootable_props.clear()
-	# Зонт-стойка у беседки: сбит -> NPC не раскрывают зонты в «Поливалках».
-	_spawn_prop(
-		"umbrella",
-		Vector3(12.0, 0.0, 13.2),
-		_make_umbrella_prop_mesh(),
-		Vector3(1.3, 2.9, 1.3),
-		Vector3(0.0, 1.45, 0.0)
-	)
-	# Гирлянды между фонарями: сбиты -> «Владелец вышел!» без искр и светомузыки.
-	_spawn_prop(
-		"garlands",
-		Vector3(0.0, 3.0, 6.2),
-		_make_garland_prop_mesh(),
-		Vector3(7.6, 0.7, 0.7),
-		Vector3.ZERO
-	)
-	# Клапан фонтана: сбит -> «Поливалки газона» не запускаются (нет давления).
-	_spawn_prop(
-		"fountain_valve",
-		Vector3(0.0, 0.9, 3.55),
-		_make_valve_prop_mesh(),
-		Vector3(0.6, 0.6, 0.6),
-		Vector3.ZERO
-	)
+func get_wine_stand_approach() -> Vector3:
+	return Vector3(11.4, 0.0, -2.5)
 
 
-func _spawn_prop(id: String, pos: Vector3, mesh: Mesh, shape_size: Vector3, shape_offset: Vector3) -> void:
-	var body: StaticBody3D = StaticBody3D.new()
-	body.name = "Prop_" + id
-	body.position = pos
-	body.set_meta("prop_id", id)
-
-	var mi: MeshInstance3D = MeshInstance3D.new()
-	mi.name = "Mesh"
-	mi.mesh = mesh
-	body.add_child(mi)
-
-	var col: CollisionShape3D = CollisionShape3D.new()
-	var box: BoxShape3D = BoxShape3D.new()
-	box.size = shape_size
-	col.shape = box
-	col.position = shape_offset
-	body.add_child(col)
-
-	add_child(body)
-	shootable_props[id] = body
-
-
-func _make_mat(color: Color, roughness: float = 0.7, metallic: float = 0.0) -> StandardMaterial3D:
-	var mat: StandardMaterial3D = StandardMaterial3D.new()
-	mat.albedo_color = color
-	mat.roughness = roughness
-	mat.metallic = metallic
-	return mat
-
-
-func _make_umbrella_prop_mesh() -> ArrayMesh:
-	# Стойка + раскрытый зонт (плоская сфера сверху).
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var pole := CylinderMesh.new()
-	pole.top_radius = 0.05
-	pole.bottom_radius = 0.05
-	pole.height = 2.7
-	pole.radial_segments = 8
-	var canopy := SphereMesh.new()
-	canopy.radius = 0.95
-	canopy.height = 0.5
-	canopy.radial_segments = 16
-	canopy.rings = 8
-	var pole_xf: Transform3D = Transform3D(Basis.IDENTITY, Vector3(0.0, 1.35, 0.0))
-	var canopy_xf: Transform3D = Transform3D(Basis.IDENTITY, Vector3(0.0, 2.75, 0.0))
-	st.append_from(pole, 0, pole_xf)
-	st.append_from(canopy, 0, canopy_xf)
-	st.generate_normals()
-	var arr_mesh: ArrayMesh = st.commit()
-	arr_mesh.surface_set_material(0, _make_mat(Color(0.86, 0.22, 0.52), 0.6))
-	return arr_mesh
-
-
-func _make_garland_prop_mesh() -> ArrayMesh:
-	# Провисающая нить с лампочками между фонарями.
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var bulb := SphereMesh.new()
-	bulb.radius = 0.09
-	bulb.height = 0.18
-	bulb.radial_segments = 8
-	bulb.rings = 4
-	var colors: Array[Color] = [
-		Color(1.0, 0.85, 0.30), Color(1.0, 0.35, 0.35), Color(0.35, 0.75, 1.0),
-	]
-	var count: int = 13
-	for i: int in range(count):
-		var u: float = float(i) / float(count - 1)
-		var x: float = lerpf(-3.6, 3.6, u)
-		var y: float = 3.0 - sin(PI * u) * 0.45
-		var xf: Transform3D = Transform3D(Basis.IDENTITY, Vector3(x, y, 0.0))
-		st.append_from(bulb, 0, xf)
-	st.generate_normals()
-	var arr_mesh: ArrayMesh = st.commit()
-	arr_mesh.surface_set_material(0, _make_mat(colors[0], 0.4, 0.2))
-	return arr_mesh
-
-
-func _make_valve_prop_mesh() -> ArrayMesh:
-	# Красный вентиль-колесо на борту фонтана.
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var wheel := CylinderMesh.new()
-	wheel.top_radius = 0.28
-	wheel.bottom_radius = 0.28
-	wheel.height = 0.10
-	wheel.radial_segments = 12
-	var hub := CylinderMesh.new()
-	hub.top_radius = 0.08
-	hub.bottom_radius = 0.08
-	hub.height = 0.30
-	hub.radial_segments = 8
-	st.append_from(wheel, 0, Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0.0, 0.0, 0.0)))
-	st.append_from(hub, 0, Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, 0.0)))
-	st.generate_normals()
-	var arr_mesh: ArrayMesh = st.commit()
-	arr_mesh.surface_set_material(0, _make_mat(Color(0.86, 0.16, 0.14), 0.5, 0.3))
-	return arr_mesh
-
-
-func raycast_prop(ray_origin: Vector3, ray_dir: Vector3, max_dist: float) -> Dictionary:
-	if max_dist <= 0.0 or ray_dir.length_squared() <= 0.000001 or not is_inside_tree():
-		return {"hit": false, "prop_id": "", "dist": max_dist, "pos": ray_origin}
-	var world: World3D = get_world_3d()
-	if world == null or world.direct_space_state == null:
-		return {"hit": false, "prop_id": "", "dist": max_dist, "pos": ray_origin}
-	var dir: Vector3 = ray_dir.normalized()
-	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
-		ray_origin, ray_origin + dir * max_dist, 1
-	)
-	query.collide_with_areas = false
-	query.collide_with_bodies = true
-	var result: Dictionary = world.direct_space_state.intersect_ray(query)
-	if result.is_empty():
-		return {"hit": false, "prop_id": "", "dist": max_dist, "pos": ray_origin}
-	var collider: Object = result.get("collider")
-	if collider == null or not (collider as Node).has_meta("prop_id"):
-		return {"hit": false, "prop_id": "", "dist": max_dist, "pos": ray_origin}
-	var hit_pos: Vector3 = result["position"] as Vector3
-	return {
-		"hit": true,
-		"prop_id": String((collider as Node).get_meta("prop_id")),
-		"dist": ray_origin.distance_to(hit_pos),
-		"pos": hit_pos,
-	}
-
-
-func break_prop(prop_id: String) -> bool:
-	if not shootable_props.has(prop_id):
-		return false
-	var body: StaticBody3D = shootable_props[prop_id] as StaticBody3D
-	shootable_props.erase(prop_id)
-	if is_instance_valid(body):
-		body.visible = false
-		body.process_mode = Node.PROCESS_MODE_DISABLED
-		body.collision_layer = 0
-		body.collision_mask = 0
-	prop_shot.emit(prop_id)
-	return true
-
-
-func respawn_props() -> void:
-	for id: String in shootable_props.keys():
-		var body: Node = shootable_props[id] as Node
-		if is_instance_valid(body):
-			body.queue_free()
-	shootable_props.clear()
-	_spawn_level_props()
+func get_wine_stand_pos() -> Vector3:
+	return Vector3(11.4, 0.96, -4.0)
 
 
 ## --- Папарацци: локальные вспышки без опасного стробоскопа ---
@@ -463,7 +478,7 @@ func start_helicopter(duration: float) -> void:
 	_helicopter = Node3D.new()
 	_helicopter.name = "Helicopter"
 	add_child(_helicopter)
-	var hull_mat: StandardMaterial3D = _make_mat(Color(0.16, 0.17, 0.20), 0.5, 0.4)
+	var hull_mat: StandardMaterial3D = _make_simple_mat(Color(0.16, 0.17, 0.20), 0.5, 0.4)
 	var body: MeshInstance3D = MeshInstance3D.new()
 	var box: BoxMesh = BoxMesh.new()
 	box.size = Vector3(2.6, 1.1, 1.3)
@@ -493,7 +508,7 @@ func start_helicopter(duration: float) -> void:
 		blade_mesh.size = Vector3(5.2, 0.06, 0.30)
 		blade.mesh = blade_mesh
 		blade.rotation.y = float(b) * PI * 0.5
-		blade.material_override = _make_mat(Color(0.08, 0.08, 0.09), 0.6)
+		blade.material_override = _make_simple_mat(Color(0.08, 0.08, 0.09), 0.6)
 		_heli_rotor.add_child(blade)
 	_helicopter.position = Vector3(-55.0, 26.0, 45.0)
 	_helicopter.rotation = Vector3(0.0, deg_to_rad(-35.0), 0.0)
@@ -558,3 +573,11 @@ func _update_explosion(delta: float) -> void:
 		_explosion_energy = maxf(_explosion_energy - delta * 5.0, 0.0)
 		if _explosion_light != null:
 			_explosion_light.light_energy = _explosion_energy
+
+
+func _make_simple_mat(color: Color, roughness: float, metallic: float = 0.0) -> StandardMaterial3D:
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.albedo_color = color
+	mat.roughness = roughness
+	mat.metallic = metallic
+	return mat

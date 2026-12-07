@@ -6,6 +6,9 @@ extends Node
 ## 1. owner_out  - «Владелец вышел!»: вся толпа плотным кольцом у входа с бокалами.
 ## 2. sprinklers - «Поливалки газона»: NPC разбегаются под навес и раскрывают зонты.
 ## 3. paparazzi  - «Папарацци и прожекторы»: локальные вспышки и шум трекера у танцпола.
+##
+## Пульс начисляется только через внешний канал GameState.add_panic(x, true),
+## который держит Anti-BS кап (EXTERNAL_PANIC_CAP).
 
 signal event_started(event_id: String)
 signal event_finished(event_id: String)
@@ -175,9 +178,10 @@ func _apply_event() -> void:
 			# Плотное кольцо: перекрытие разрешено (no_separation = true).
 			if crowd != null:
 				crowd.call("begin_choreo", "toast_ring", ENTRANCE_POS, 2.4, "toast", true)
-			_play_sfx("crowd_cheer", -2.0)
+			if not _is_cleared("garlands"):
+				_play_sfx("crowd_cheer", -2.0)
 			if gs != null:
-				gs.call("add_external_bpm", 10.0)
+				gs.call("add_panic", 0.04, true)
 		"sprinklers":
 			var can_umbrella: bool = not _is_cleared("umbrella")
 			if crowd != null:
@@ -193,7 +197,7 @@ func _apply_event() -> void:
 				mansion.call("set_sprinklers", true)
 			_play_sfx("sprinkler", -3.0)
 			if gs != null:
-				gs.call("add_external_bpm", 14.0)
+				gs.call("add_panic", 0.06, true)
 		"paparazzi":
 			if crowd != null:
 				crowd.call("begin_choreo", "dance", DANCE_POS, 3.6, "camera", false)
@@ -201,7 +205,7 @@ func _apply_event() -> void:
 				mansion.call("start_paparazzi", EVENT_DURATION)
 			_play_sfx("tracker_noise", -2.0)
 			if gs != null:
-				gs.call("add_external_bpm", 18.0)
+				gs.call("add_panic", 0.08, true)
 
 
 func _finish_event() -> void:
