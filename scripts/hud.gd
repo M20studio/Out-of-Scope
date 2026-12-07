@@ -162,7 +162,7 @@ func _create_event_banner() -> void:
 	_event_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_event_banner.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_event_banner.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_event_banner.add_theme_font_size_override("font_size", 42)
+	_event_banner.add_theme_font_size_override("font_size", 36)
 	_event_banner.add_theme_color_override("font_color", Color.WHITE)
 	_event_banner.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.92))
 	_event_banner.add_theme_constant_override("outline_size", 12)
