@@ -3,7 +3,7 @@ extends Node
 
 enum Mode { RANDOM, SANDBOX }
 enum Screen { MENU, MODE_SELECT, SANDBOX_SETUP, WANTED, PLAYING, SUCCESS, GAME_OVER }
-enum FailReason { NONE, NO_AMMO, TIME_UP, HEART_ATTACK }
+enum FailReason { NONE, NO_AMMO, TIME_UP, HEART_ATTACK, THROMBUS, HELICOPTER }
 
 signal settings_changed
 

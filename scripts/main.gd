@@ -2,6 +2,7 @@ extends Node3D
 ## Главный контроллер игры Out-of-Scope: состояния, 5-минутный раунд, 5 патронов, трекер, задержка дыхания и автотест.
 
 const GS = preload("res://scripts/game_state.gd")
+const WorldDirectorScript = preload("res://scripts/world_director.gd")
 
 @onready var menu_sniper: Node3D = $MenuSniper
 @onready var world_env: WorldEnvironment = $WorldEnv
@@ -12,9 +13,20 @@ const GS = preload("res://scripts/game_state.gd")
 @onready var event_director: Node = $EventDirector
 @onready var hud: CanvasLayer = $Hud
 
+## Director глобальных событий уровня «Особняк» (создаётся из кода, чтобы не менять main.tscn).
+var world_director: Node = null
+
 var _tracker_cooldown: float = 30.0
 var _heartbeat_timer: float = 0.0
 var _selftest_mode: bool = false
+
+## Сбитые игроком пропы уровня («Особняк»): зонт, гирлянды, клапан фонтана.
+var cleared_flags: Dictionary = {}
+
+## Вертолёт-апокалипсис: 10-секундный отсчёт, за который можно успеть выполнить задание.
+var _helicopter_active: bool = false
+var _helicopter_timer: float = 0.0
+var _helicopter_last_secs: int = 10
 
 
 func _gs() -> Node:
@@ -44,6 +56,16 @@ func _ready() -> void:
 	if gs != null and gs.has_signal("settings_changed"):
 		gs.connect("settings_changed", _apply_graphics_settings)
 	_apply_graphics_settings()
+
+	# Event Director: глобальные события уровня «Особняк» + мьютекс со снайперским директором.
+	world_director = WorldDirectorScript.new()
+	world_director.name = "WorldDirector"
+	add_child(world_director)
+	world_director.setup(crowd, mansion, event_director, self)
+	event_director.world_director = world_director
+	world_director.event_started.connect(_on_world_event_started)
+	world_director.event_blocked.connect(_on_world_event_blocked)
+	event_director.event_started.connect(_on_sniper_event_started)
 
 	_enter_screen(GS.Screen.MENU)
 
@@ -124,8 +146,13 @@ func _process_playing(delta: float) -> void:
 		return
 
 	var hold_breath: bool = Input.is_key_pressed(KEY_SPACE) and not _selftest_mode
+	# Shot-Lock на Space: во время задержки дыхания прицел не дёргаем мышью.
+	sniper_rig.set_shot_lock(hold_breath)
 	sniper_rig.update_aim(delta, hold_breath)
 	event_director.update_events(delta, sniper_rig)
+	world_director.update_world(delta)
+	if _update_helicopter(delta):
+		return
 	if float(gs.get("panic")) < 1.0:
 		var is_calm: bool = (
 			String(event_director.get("_active_id")) == ""
@@ -168,6 +195,82 @@ func _ping_tracker() -> void:
 	var cluster: Dictionary = crowd.get_tracker_cluster(10)
 	mansion.show_tracker_ping(cluster.get("center", Vector3.ZERO), float(cluster.get("radius", 6.0)))
 	_play_sfx("tracker_ping", -3.0, 1.0)
+
+
+## Сбит ли проп уровня заранее (проверяется WorldDirector перед запуском событий).
+func is_prop_cleared(prop_id: String) -> bool:
+	return bool(cleared_flags.get(prop_id, false))
+
+
+func _on_world_event_started(event_id: String) -> void:
+	var titles: Dictionary = {
+		"owner_out": "ВЛАДЕЛЕЦ ВЫШЕЛ! ТОЛПА СОБИРАЕТСЯ У ВХОДА!",
+		"sprinklers": "ПОЛИВАЛКИ ГАЗОНА! ВСЕ ПОД НАВЕС!",
+		"paparazzi": "ПАПАРАЦЦИ И ПРОЖЕКТОРЫ! ВСПЫШКИ У ТАНЦПОЛА!",
+	}
+	hud.show_event_banner(String(titles.get(event_id, "ГЛОБАЛЬНОЕ СОБЫТИЕ!")), Color.WHITE, 3.0)
+
+
+func _on_sniper_event_started(_event_id: String, title: String) -> void:
+	hud.show_event_banner(title, Color.WHITE, 2.2)
+
+
+func _on_world_event_blocked(_event_id: String, reason: String) -> void:
+	hud.show_toast(reason)
+
+
+## --- Вертолёт-апокалипсис и оторвавшийся тромб ---
+
+func start_helicopter_event() -> bool:
+	var gs: Node = _gs()
+	if gs == null or int(gs.get("screen")) != GS.Screen.PLAYING:
+		return false
+	if _helicopter_active:
+		return false
+	_helicopter_active = true
+	_helicopter_timer = 10.0
+	_helicopter_last_secs = 10
+	hud.show_event_banner("ВЕРТОЛЕТ! 10 СЕКУНД ДО ВЗРЫВА!", Color(1.0, 0.15, 0.12), 1.4)
+	_play_sfx("helicopter", 0.0)
+	mansion.start_helicopter(10.0)
+	return true
+
+
+func is_helicopter_countdown() -> bool:
+	return _helicopter_active
+
+
+func _update_helicopter(delta: float) -> bool:
+	if not _helicopter_active:
+		return false
+	_helicopter_timer = maxf(_helicopter_timer - delta, 0.0)
+	var secs: int = int(ceilf(_helicopter_timer))
+	if secs != _helicopter_last_secs and secs > 0:
+		_helicopter_last_secs = secs
+		hud.show_event_banner("ВЕРТОЛЕТ! %d СЕКУНД ДО ВЗРЫВА!" % secs, Color(1.0, 0.15, 0.12), 1.4)
+		_play_sfx("helicopter", -4.0, 1.05)
+	if _helicopter_timer <= 0.0:
+		_helicopter_active = false
+		mansion.explode_mansion()
+		_play_sfx("explosion", 0.0)
+		_trigger_game_over(GS.FailReason.HELICOPTER)
+		return true
+	return false
+
+
+func _cancel_helicopter() -> void:
+	if not _helicopter_active:
+		return
+	_helicopter_active = false
+	mansion.stop_helicopter()
+
+
+func trigger_thrombus_death() -> void:
+	var gs: Node = _gs()
+	if gs == null or int(gs.get("screen")) != GS.Screen.PLAYING:
+		return
+	_play_sfx("heart_attack", 0.0, 0.75)
+	_trigger_game_over(GS.FailReason.THROMBUS)
 
 
 func _fire_shot() -> void:
@@ -268,6 +371,10 @@ func _apply_prop_effect(prop: InteractiveProp) -> void:
 	var eff: Dictionary = prop.effect()
 	var pos: Vector3 = eff.get("position", prop.global_position) as Vector3
 	var label: String = String(eff.get("prop_label", "Объект"))
+	# Проп мог быть сбит заранее: флаг уходит в Main.cleared_flags для WorldDirector.
+	var flag: String = String(eff.get("event_flag", ""))
+	if flag != "":
+		cleared_flags[flag] = true
 	var scatter_r: float = float(eff.get("scatter_radius", 0.0))
 	var lure_r: float = float(eff.get("lure_radius", 0.0))
 	if scatter_r > 0.0:
@@ -327,15 +434,20 @@ func _enter_screen(new_screen: int) -> void:
 		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 
 	hud.show_screen(new_screen)
+	if not is_playing:
+		_cancel_helicopter()
 
 
 func _start_new_round() -> void:
 	var gs: Node = _gs()
 	if gs == null:
 		return
+	_cancel_helicopter()
 	gs.call("reset_round")
 	gs.call("resolve_round_location")
 	event_director.reset()
+	world_director.reset()
+	cleared_flags.clear()
 	mansion.hide_tracker_ping()
 	crowd.spawn_crowd(gs.get("current_target") as Dictionary, 48, mansion.obstacles, mansion.poi_list)
 	_tracker_cooldown = float(gs.call("get_tracker_interval"))
@@ -539,6 +651,66 @@ func _run_selftest() -> void:
 	var action_panic: float = float(gs.get("panic"))
 	if is_equal_approx(scl_interval, 35.0) and is_equal_approx(capped_panic, 0.88) and is_equal_approx(action_panic, 1.0):
 		passed += 1
+
+	# Test 12: Event banner shows and fades
+	total += 1
+	_start_new_round()
+	hud.call("show_event_banner", "ТЕСТОВЫЙ БАННЕР", Color.WHITE, 1.0)
+	var banner: Label = hud.get("_event_banner") as Label
+	var banner_shown: bool = banner != null and banner.visible and banner.text == "ТЕСТОВЫЙ БАННЕР"
+	hud.call("update_hud", 1.2, event_director.call("get_hud_state"), 0.0, 1.0, false)
+	var banner_hidden: bool = banner != null and not banner.visible
+	if banner_shown and banner_hidden:
+		passed += 1
+
+	# Test 13: Helicopter - 10 s countdown, then explosion -> GAME_OVER (HELICOPTER)
+	total += 1
+	_start_new_round()
+	var heli_started: bool = bool(call("start_helicopter_event"))
+	_process_playing(5.0)
+	var still_playing: bool = int(gs.get("screen")) == GS.Screen.PLAYING
+	_process_playing(5.2)
+	var heli_over: bool = (
+		int(gs.get("screen")) == GS.Screen.GAME_OVER
+		and int(gs.get("fail_reason")) == GS.FailReason.HELICOPTER
+	)
+	if heli_started and still_playing and heli_over:
+		passed += 1
+
+	# Test 14: Thrombus - instant death, ending screen says "ОТОРВАЛСЯ ТРОМБ"
+	total += 1
+	_start_new_round()
+	call("trigger_thrombus_death")
+	var go_title: String = String((hud.get("_go_title_lbl") as Label).text)
+	if (
+		int(gs.get("screen")) == GS.Screen.GAME_OVER
+		and int(gs.get("fail_reason")) == GS.FailReason.THROMBUS
+		and go_title.contains("ТРОМБ")
+	):
+		passed += 1
+
+	# Test 15: Winning during the countdown cancels the helicopter
+	total += 1
+	_start_new_round()
+	call("start_helicopter_event")
+	_enter_screen(GS.Screen.SUCCESS)
+	var countdown_cancelled: bool = not bool(call("is_helicopter_countdown"))
+	if countdown_cancelled:
+		passed += 1
+
+	# Test 16: Mutex + 2.5-3 s buffer before the sniper QTE
+	total += 1
+	_start_new_round()
+	var world_started: bool = bool(world_director.call("try_start", "owner_out"))
+	event_director.call("_dispatch_next_event", sniper_rig)
+	var sniper_blocked: bool = not bool(event_director.call("has_active_event"))
+	world_director.call("update_world", 2.0)
+	var no_qte_yet: bool = not bool(event_director.call("has_active_event"))
+	world_director.call("update_world", 1.1)
+	var qte_now: bool = String(event_director.get("_active_id")) == "world_qte"
+	if world_started and sniper_blocked and no_qte_yet and qte_now:
+		passed += 1
+	world_director.call("force_stop")
 
 	print("SELFTEST: %d/%d PASS" % [passed, total])
 	get_tree().quit(0 if passed == total else 1)

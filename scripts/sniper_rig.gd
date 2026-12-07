@@ -17,6 +17,8 @@ const PITCH_MAX_DEG: float = 4.0
 var extra_tremor: float = 0.0
 var breath_stamina: float = 1.0
 var is_holding_breath: bool = false
+## Shot-Lock: пока удерживается Space (задержка дыхания), прицел не дёргается мышью.
+var shot_lock: bool = false
 
 @onready var _camera: Camera3D = $ScopeCamera
 @onready var _insect_root: Node3D = $ScopeCamera/ScopeInsects3D
@@ -90,6 +92,8 @@ func handle_input_event(event: InputEvent) -> void:
 		return
 
 	if event is InputEventMouseMotion:
+		if shot_lock:
+			return
 		var motion: InputEventMouseMotion = event as InputEventMouseMotion
 		var zoom_scale: float = _camera.fov / FOV_MAX
 		var sens: float = BASE_SENS_DEG_PER_PX * zoom_scale
@@ -220,6 +224,10 @@ func update_aim(delta: float, hold_breath_input: bool = false) -> void:
 
 func add_kick(impulse_deg: Vector2) -> void:
 	_kick_deg += impulse_deg
+
+
+func set_shot_lock(locked: bool) -> void:
+	shot_lock = locked
 
 
 func trigger_panic_attack() -> void:
