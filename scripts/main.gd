@@ -150,8 +150,8 @@ func _process_playing(delta: float) -> void:
 func _ping_tracker() -> void:
 	var gs: Node = _gs()
 	_tracker_cooldown = float(gs.call("get_tracker_interval")) if gs != null else 30.0
-	var t_pos: Vector3 = crowd.get_target_position()
-	mansion.show_tracker_ping(t_pos)
+	var cluster: Dictionary = crowd.get_tracker_cluster(10)
+	mansion.show_tracker_ping(cluster.get("center", Vector3.ZERO), float(cluster.get("radius", 6.0)))
 	_play_sfx("tracker_ping", -3.0, 1.0)
 
 
@@ -172,6 +172,20 @@ func _fire_shot() -> void:
 
 	var wall_dist: float = mansion.raycast_world_obstruction(origin, dir, 400.0)
 	var hit_res: Dictionary = crowd.raycast_npcs(origin, dir, wall_dist)
+	var prop_res: Dictionary = mansion.raycast_interactive_prop(origin, dir, wall_dist)
+
+	if _resolve_prop_wins(origin, hit_res, prop_res):
+		var prop: InteractiveProp = prop_res["prop"] as InteractiveProp
+		var outcome: Dictionary = prop.shoot()
+		if bool(outcome.get("accepted", false)):
+			_apply_prop_effect(prop)
+		else:
+			_play_sfx("miss", -4.0, 1.1)
+			hud.show_toast("Объект уже сработал! (−1 патрон)")
+		if int(gs.get("ammo")) <= 0:
+			_trigger_game_over(GS.FailReason.NO_AMMO)
+		return
+
 	var shot_world_pos: Vector3 = origin + dir * minf(wall_dist, 65.0)
 	if bool(hit_res.get("hit", false)):
 		shot_world_pos = hit_res["hit_pos"]
@@ -201,11 +215,11 @@ func _fire_shot() -> void:
 			gs.set("civilians_hit", int(gs.get("civilians_hit")) + 1)
 			_play_sfx("hit_civ", 0.0, 1.0)
 			sniper_rig.trigger_panic_attack()
-			hud.show_toast("НЕ ТОТ! ПАНИЧЕСКАЯ АТАКА! (Тряска усилилась!)")
+			hud.show_toast("НЕ ТОТ! ПАНИЧЕСКАЯ АТАКА! Цель сменилась!")
 	else:
 		_play_sfx("miss", -2.0, 1.0)
 		gs.call("add_panic", 0.08)
-		hud.show_toast("МИМО! Толпа в панике меняет места!")
+		hud.show_toast("МИМО! Толпа в панике, цель сменилась!")
 
 	if float(gs.get("panic")) >= 1.0:
 		_trigger_game_over(GS.FailReason.HEART_ATTACK)
@@ -213,6 +227,45 @@ func _fire_shot() -> void:
 
 	if int(gs.get("ammo")) <= 0:
 		_trigger_game_over(GS.FailReason.NO_AMMO)
+		return
+
+	gs.call("generate_next_target")
+	crowd.reassign_target(gs.get("current_target") as Dictionary)
+	mansion.hide_tracker_ping()
+	hud.refresh_target_reminder()
+
+
+func _resolve_prop_wins(origin: Vector3, hit_res: Dictionary, prop_res: Dictionary) -> bool:
+	if not bool(prop_res.get("hit", false)):
+		return false
+	if not bool(hit_res.get("hit", false)):
+		return true
+	if not bool(prop_res.get("core_hit", false)):
+		return false
+	var prop_dist: float = float(prop_res.get("distance", 99999.0))
+	var npc_dist: float = origin.distance_to(hit_res.get("hit_pos", origin) as Vector3)
+	return prop_dist <= npc_dist
+
+
+func _apply_prop_effect(prop: InteractiveProp) -> void:
+	if prop == null:
+		return
+	var eff: Dictionary = prop.effect()
+	var pos: Vector3 = eff.get("position", prop.global_position) as Vector3
+	var label: String = String(eff.get("prop_label", "Объект"))
+	var scatter_r: float = float(eff.get("scatter_radius", 0.0))
+	var lure_r: float = float(eff.get("lure_radius", 0.0))
+	if scatter_r > 0.0:
+		var count: int = crowd.trigger_scatter(pos, scatter_r, float(eff.get("scatter_time", 6.0)))
+		_play_sfx("hit_civ", -2.0, 1.25)
+		hud.show_toast("%s: гости разбежались (%d)!" % [label, count])
+	elif lure_r > 0.0:
+		var count: int = crowd.trigger_lure(pos, lure_r, float(eff.get("lure_time", 6.0)))
+		_play_sfx("tracker_ping", -1.0, 1.35)
+		hud.show_toast("%s: гости стягиваются (%d)!" % [label, count])
+	else:
+		_play_sfx("miss", -3.0, 1.2)
+		hud.show_toast("%s: обманка! (−1 патрон)" % label)
 
 
 func _trigger_game_over(reason: int) -> void:
@@ -256,6 +309,7 @@ func _start_new_round() -> void:
 	if gs == null:
 		return
 	gs.call("reset_round")
+	gs.call("resolve_round_location")
 	event_director.reset()
 	mansion.hide_tracker_ping()
 	crowd.spawn_crowd(gs.get("current_target") as Dictionary, 48, mansion.obstacles, mansion.poi_list)
@@ -397,6 +451,66 @@ func _run_selftest() -> void:
 	_enter_screen(GS.Screen.SUCCESS)
 	_on_next_target_clicked()
 	if pill_ok and int(gs.get("pills")) == 0 and panic_immediate > 0.70 and panic_after_heal < 0.30 and int(gs.get("money")) > old_money and int(gs.get("screen")) == GS.Screen.WANTED:
+		passed += 1
+
+	# Test 8: 10-guest centroid tracker
+	total += 1
+	_start_new_round()
+	var cluster: Dictionary = crowd.get_tracker_cluster(10)
+	var cluster_center: Vector3 = cluster.get("center", Vector3.ZERO) as Vector3
+	var cluster_radius: float = float(cluster.get("radius", 0.0))
+	var t_pos_3d: Vector3 = crowd.get_target_position()
+	var dist_to_center: float = Vector2(t_pos_3d.x, t_pos_3d.z).distance_to(Vector2(cluster_center.x, cluster_center.z))
+	if cluster_radius >= 4.5 and dist_to_center <= cluster_radius:
+		passed += 1
+
+	# Test 9: Instant target reassignment on miss (no Shot-Lock / Pity Guard)
+	total += 1
+	_start_new_round()
+	var prev_target_npc: Node = crowd.get("_target_npc")
+	var prev_target_name: String = String((gs.get("current_target") as Dictionary).get("name", ""))
+	gs.set("ammo", 5)
+	gs.set("panic", 0.0)
+	# Aim straight up into empty sky so it's a clean miss
+	sniper_rig.set("_aim_yaw_deg", 0.0)
+	sniper_rig.set("_aim_pitch_deg", 4.0)
+	_fire_shot()
+	var next_target_npc: Node = crowd.get("_target_npc")
+	if int(gs.get("ammo")) == 4 and next_target_npc != null and next_target_npc != prev_target_npc:
+		passed += 1
+
+	# Test 10: Interactive props + priority hitscan (0 panic, 0 target change, core check)
+	total += 1
+	_start_new_round()
+	var props: Array[InteractiveProp] = mansion.get_interactive_props()
+	var dummy_origin := Vector3(0.0, 29.0, 52.0)
+	var dummy_npc_hit := {"hit": true, "hit_pos": Vector3(0.0, 1.0, 0.0)}
+	var dummy_prop_graze := {"hit": true, "core_hit": false, "distance": 10.0}
+	var dummy_prop_core := {"hit": true, "core_hit": true, "distance": 10.0}
+	var npc_wins_on_graze: bool = not _resolve_prop_wins(dummy_origin, dummy_npc_hit, dummy_prop_graze)
+	var prop_wins_on_core: bool = _resolve_prop_wins(dummy_origin, dummy_npc_hit, dummy_prop_core)
+	gs.set("panic", 0.25)
+	var target_before_prop: Node = crowd.get("_target_npc")
+	var prop_shot_ok: bool = false
+	if not props.is_empty():
+		var out_prop: Dictionary = props[0].shoot()
+		_apply_prop_effect(props[0])
+		prop_shot_ok = bool(out_prop.get("accepted", false)) and is_equal_approx(float(gs.get("panic")), 0.25) and crowd.get("_target_npc") == target_before_prop
+	if props.size() >= 5 and npc_wins_on_graze and prop_wins_on_core and prop_shot_ok:
+		passed += 1
+
+	# Test 11: New traits + Anti-BS external panic cap
+	total += 1
+	_start_new_round()
+	gs.call("set_trait", "sclerosis", true)
+	gs.set("time_left", 300.0)
+	var scl_interval: float = float(gs.call("get_tracker_interval"))
+	gs.set("panic", 0.70)
+	gs.call("add_panic", 0.50, true)
+	var capped_panic: float = float(gs.get("panic"))
+	gs.call("add_panic", 0.30, false)
+	var action_panic: float = float(gs.get("panic"))
+	if is_equal_approx(scl_interval, 35.0) and is_equal_approx(capped_panic, 0.88) and is_equal_approx(action_panic, 1.0):
 		passed += 1
 
 	print("SELFTEST: %d/%d PASS" % [passed, total])

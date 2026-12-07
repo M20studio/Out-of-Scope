@@ -8,6 +8,11 @@ enum FailReason { NONE, NO_AMMO, TIME_UP, HEART_ATTACK }
 const ROUND_DURATION: float = 300.0
 const MAX_AMMO: int = 5
 const MAX_PILLS: int = 1
+const EXTERNAL_PANIC_CAP: float = 0.88
+
+const LOCATIONS: Array[Dictionary] = [
+	{"id": "mansion", "title": "Особняк"},
+]
 
 const TRAIT_ORDER: Array[String] = [
 	"tremor",
@@ -17,6 +22,10 @@ const TRAIT_ORDER: Array[String] = [
 	"coffee",
 	"hypochondriac",
 	"sweet_blood",
+	"sclerosis",
+	"hiccups",
+	"paranoia",
+	"heavy_breath",
 ]
 
 const TRAIT_DEFS: Dictionary = {
@@ -47,6 +56,22 @@ const TRAIT_DEFS: Dictionary = {
 	"sweet_blood": {
 		"title": "Сладкая кровь",
 		"desc": "Мухи, пчёлы и комары прилетают вдвое чаще.",
+	},
+	"sclerosis": {
+		"title": "Склероз",
+		"desc": "Трекер обновляется на 5 секунд реже.",
+	},
+	"hiccups": {
+		"title": "Икота",
+		"desc": "Периодический резкий подброс прицела вверх.",
+	},
+	"paranoia": {
+		"title": "Паранойя",
+		"desc": "Отвлекающие события происходят на 25% чаще.",
+	},
+	"heavy_breath": {
+		"title": "Одышка",
+		"desc": "Запас задержки дыхания расходуется быстрее.",
 	},
 }
 
@@ -111,6 +136,8 @@ const HABIT_OPTIONS: Array[Dictionary] = [
 
 var screen: Screen = Screen.MENU
 var mode: Mode = Mode.RANDOM
+var selected_location: String = "random"
+var active_location: String = "mansion"
 var enabled_traits: Dictionary = {
 	"tremor": true,
 	"dry_eyes": true,
@@ -140,6 +167,15 @@ var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 func _ready() -> void:
 	rng.randomize()
 	generate_next_target()
+
+
+func resolve_round_location() -> String:
+	if mode == Mode.RANDOM or selected_location == "random":
+		var entry: Dictionary = LOCATIONS[rng.randi_range(0, LOCATIONS.size() - 1)]
+		active_location = String(entry["id"])
+	else:
+		active_location = selected_location
+	return active_location
 
 
 func has_trait(id: String) -> bool:
@@ -213,7 +249,7 @@ func update_panic_recovery(delta: float, is_calm: bool) -> void:
 		pill_heal_remaining -= heal_step
 		panic = maxf(0.0, panic - heal_step)
 	elif is_calm and panic > 0.0:
-		panic = maxf(0.0, panic - 0.008 * delta)
+		panic = maxf(0.0, panic - 0.0012 * delta)
 
 
 func generate_next_target() -> void:
@@ -255,9 +291,16 @@ func get_tracker_interval() -> float:
 	var elapsed: float = clampf(ROUND_DURATION - time_left, 0.0, ROUND_DURATION)
 	var minutes_passed: int = int(floorf(elapsed / 60.0))
 	var interval: float = 30.0 - float(minutes_passed) * 5.0
+	if has_trait("sclerosis"):
+		interval += 5.0
 	return maxf(interval, 10.0)
 
 
-func add_panic(delta_panic: float) -> void:
+func add_panic(delta_panic: float, is_external: bool = false) -> void:
 	var mult: float = 1.7 if has_trait("hypochondriac") else 1.0
-	panic = clampf(panic + delta_panic * mult, 0.0, 1.0)
+	var next_panic: float = panic + delta_panic * mult
+	if is_external and delta_panic > 0.0:
+		var cap: float = maxf(panic, EXTERNAL_PANIC_CAP)
+		panic = clampf(next_panic, 0.0, cap)
+	else:
+		panic = clampf(next_panic, 0.0, 1.0)

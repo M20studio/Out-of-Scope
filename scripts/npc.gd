@@ -227,11 +227,18 @@ func test_ray_hit(ray_origin: Vector3, ray_dir: Vector3) -> Dictionary:
 	return {"hit": false, "headshot": false, "distance": 0.0}
 
 
+static var _mat_cache: Dictionary = {}
+
+
 func _make_mat(albedo: Color, roughness: float, metallic: float) -> StandardMaterial3D:
+	var key: String = "%s|%.2f|%.2f" % [albedo.to_html(false), roughness, metallic]
+	if _mat_cache.has(key):
+		return _mat_cache[key] as StandardMaterial3D
 	var mat: StandardMaterial3D = StandardMaterial3D.new()
 	mat.albedo_color = albedo
 	mat.roughness = roughness
 	mat.metallic = metallic
+	_mat_cache[key] = mat
 	return mat
 
 

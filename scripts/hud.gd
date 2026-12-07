@@ -125,18 +125,29 @@ func _ready() -> void:
 	_retry_btn.pressed.connect(func() -> void: retry_clicked.emit())
 	_menu_btn.pressed.connect(func() -> void: back_to_menu_clicked.emit())
 
-	# Привязка предсобранных строк черт песочницы из hud.tscn
+	# Привязка предсобранных строк черт песочницы из hud.tscn + досоздание новых черт
+	var template_row: Node = null
 	for row_panel: Node in _trait_list.get_children():
+		if template_row == null:
+			template_row = row_panel
 		var trait_id: String = row_panel.name.replace("TraitRow_", "")
-		var cb: CheckBox = row_panel.get_node_or_null("Margin/Row/CheckBox") as CheckBox
-		if cb != null:
-			_trait_checks[trait_id] = cb
-			var captured_id: String = trait_id
-			cb.toggled.connect(func(pressed: bool) -> void:
-				var gs: Node = _gs()
-				if gs != null:
-					gs.call("set_trait", captured_id, pressed)
-			)
+		_bind_trait_row(row_panel, trait_id)
+
+	if template_row != null:
+		for trait_id: String in GS.TRAIT_ORDER:
+			if _trait_checks.has(trait_id):
+				continue
+			var cloned: Node = template_row.duplicate()
+			cloned.name = "TraitRow_" + trait_id
+			var def: Dictionary = GS.TRAIT_DEFS.get(trait_id, {}) as Dictionary
+			var cb: CheckBox = cloned.get_node_or_null("Margin/Row/CheckBox") as CheckBox
+			if cb != null:
+				cb.text = String(def.get("title", trait_id))
+			var desc_lbl: Label = cloned.get_node_or_null("Margin/Row/Desc") as Label
+			if desc_lbl != null:
+				desc_lbl.text = String(def.get("desc", ""))
+			_trait_list.add_child(cloned)
+			_bind_trait_row(cloned, trait_id)
 
 	# Привязка 5 патронов из hud.tscn
 	_bullet_bars.clear()
@@ -167,6 +178,19 @@ func show_screen(s: int) -> void:
 		_refresh_success_screen()
 	elif s == GS.Screen.GAME_OVER:
 		_refresh_gameover_screen()
+
+
+func _bind_trait_row(row_panel: Node, trait_id: String) -> void:
+	var cb: CheckBox = row_panel.get_node_or_null("Margin/Row/CheckBox") as CheckBox
+	if cb == null:
+		return
+	_trait_checks[trait_id] = cb
+	var captured_id: String = trait_id
+	cb.toggled.connect(func(pressed: bool) -> void:
+		var gs: Node = _gs()
+		if gs != null:
+			gs.call("set_trait", captured_id, pressed)
+	)
 
 
 func _sync_sandbox_checks() -> void:
@@ -210,7 +234,7 @@ func _refresh_wanted_poster() -> void:
 	_wanted_traits_lbl.text = "\n".join(lines)
 
 
-func _refresh_playing_static() -> void:
+func refresh_target_reminder() -> void:
 	var gs: Node = _gs()
 	if gs == null:
 		return
@@ -220,6 +244,10 @@ func _refresh_playing_static() -> void:
 	var hat_name: String = String(t.get("hat_name", ""))
 	var habit_text: String = String(t.get("habit_text", ""))
 	_reminder_lbl.text = "ЦЕЛЬ: %s\n%s, %s — %s" % [target_name, coat_name, hat_name, habit_text]
+
+
+func _refresh_playing_static() -> void:
+	refresh_target_reminder()
 	_toast_panel.visible = false
 	_toast_timer = 0.0
 
